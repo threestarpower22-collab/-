@@ -1,0 +1,6 @@
+{
+  "name": "سولر رہنما — SolarGuide Pro",
+  "description": "1 سے 20 کلوواٹ سولر انسٹالیشن، اسٹرکچر ڈیزائن، بیٹری، انورٹر، ٹربل شوٹنگ اور لاگت کیلکولیٹر کی مکمل اردو رہنمائی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

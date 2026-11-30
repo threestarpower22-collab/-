@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="55%" stop-color="#1E293B" />
+      <stop offset="100%" stop-color="#020617" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="45%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+    <linearGradient id="cyan" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+  </defs>
+  <polygon points="36,6 84,6 114,36 114,84 84,114 36,114 6,84 6,36" fill="url(#bg)" stroke="url(#gold)" stroke-width="3.2" />
+  <circle cx="60" cy="60" r="44" fill="none" stroke="url(#gold)" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.75" />
+  <path d="M42 42 A18 18 0 0 1 78 42" fill="none" stroke="url(#gold)" stroke-width="3" stroke-linecap="round" />
+  <circle cx="60" cy="36" r="7.5" fill="url(#gold)" />
+  <polygon points="32,52 88,52 96,74 24,74" fill="#0B192C" stroke="url(#cyan)" stroke-width="2.2" stroke-linejoin="round" />
+  <line x1="28" y1="63" x2="92" y2="63" stroke="#38BDF8" stroke-width="1.2" opacity="0.8" />
+  <line x1="46" y1="52" x2="42" y2="74" stroke="#38BDF8" stroke-width="1.2" opacity="0.8" />
+  <line x1="60" y1="52" x2="60" y2="74" stroke="#38BDF8" stroke-width="1.2" opacity="0.8" />
+  <line x1="74" y1="52" x2="78" y2="74" stroke="#38BDF8" stroke-width="1.2" opacity="0.8" />
+  <path d="M36 86 C36 79, 54 79, 54 86 C54 93, 36 93, 36 86 Z" fill="none" stroke="url(#gold)" stroke-width="2.8" />
+  <path d="M66 86 C66 79, 84 79, 84 86 C84 93, 66 93, 66 86 Z" fill="none" stroke="#38BDF8" stroke-width="2.8" />
+  <path d="M62 76 L55 86 L61 86 L58 96 L66 84 L60 84 Z" fill="#FDE68A" stroke="#B45309" stroke-width="0.7" stroke-linejoin="round" />
+</svg>
