@@ -229,6 +229,13 @@ export default function App() {
     writeStorage(STORAGE_KEYS.wiringAudit, JSON.stringify(checkedWiringAudit));
   }, [checkedWiringAudit]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void import('./components/FullAppPdfView');
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const searchIndex = useMemo(() => buildSearchIndex(), []);
 
   const searchResults = useMemo(() => {

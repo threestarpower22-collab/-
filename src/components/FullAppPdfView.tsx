@@ -60,16 +60,31 @@ export const FullAppPdfView: React.FC<FullAppPdfViewProps> = ({
   <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     @page { size: A4; margin: 12mm; }
-    body { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif; background: #fff; color: #0f172a; line-height: 1.9; margin: 0; padding: 20px; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif; background: #fff; color: #0f172a; line-height: 1.9; margin: 0 auto; max-width: 960px; padding: 20px; }
     h1, h2, h3, h4 { margin: 0 0 8px; color: #0f172a; }
+    p { margin: 4px 0; }
+    ul, ol { margin: 6px 0; padding-right: 18px; }
     table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12px; }
     th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; vertical-align: top; }
     th { background: #f1f5f9; font-weight: 700; }
-    .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 10px; break-inside: avoid; }
-    .section { margin-top: 26px; padding-top: 14px; border-top: 2px solid #f59e0b; }
-    .muted { color: #475569; font-size: 12px; }
-    .danger { color: #b91c1c; font-weight: 600; font-size: 12px; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 700; }
+    header.rounded-2xl { background: #0f172a; color: #ffffff; border-radius: 14px; padding: 18px; margin-bottom: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+    header.rounded-2xl h1, header.rounded-2xl .text-white { color: #ffffff; }
+    header.rounded-2xl .text-amber-400 { color: #fbbf24; }
+    header.rounded-2xl .text-amber-200, header.rounded-2xl .text-amber-100 { color: #fde68a; }
+    header.rounded-2xl .text-slate-300 { color: #cbd5e1; }
+    article, .rounded-xl, .rounded-lg { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 10px; break-inside: avoid; }
+    .bg-slate-50 { background: #f8fafc; }
+    .bg-amber-100 { background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 6px; display: inline-block; }
+    .text-emerald-800 { color: #065f46; }
+    .text-red-700 { color: #b91c1c; }
+    .grid { display: grid; gap: 8px; }
+    .grid-cols-2 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .space-y-4 > * + * { margin-top: 12px; }
+    .border-b-2 { border-bottom: 2px solid #f59e0b; padding-bottom: 6px; }
+    .font-mono-tech { font-family: ui-monospace, SFMono-Regular, monospace; direction: ltr; unicode-bidi: isolate; }
+    .pdf-avoid-break { break-inside: avoid; page-break-inside: avoid; }
+    .pdf-page-break { break-before: page; page-break-before: always; }
   </style>
 </head>
 <body>

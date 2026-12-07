@@ -1,4 +1,4 @@
-const CACHE_NAME = 'solarguide-pro-v2';
+const CACHE_NAME = 'solarguide-pro-v3';
 const PRECACHE_URLS = [
   '/',
   '/manifest.webmanifest',
@@ -7,6 +7,11 @@ const PRECACHE_URLS = [
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/pwa-maskable-512x512.png',
+  '/src/assets/images/solar_hero_rooftop_1795632725421.jpg',
+  '/src/assets/images/solar_structure_design_1795632725515.jpg',
+  '/src/assets/images/solar_battery_bank_1795632726240.jpg',
+  '/src/assets/images/solar_inverter_wiring_1795632726710.jpg',
+  '/src/assets/images/solar_maintenance_check_1795632727174.jpg',
 ];
 
 self.addEventListener('install', (event) => {
