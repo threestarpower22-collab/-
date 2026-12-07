@@ -12,9 +12,11 @@ import {
   ChevronUp,
   ShieldCheck,
   CheckCheck,
+  Zap,
 } from 'lucide-react';
 import {
   COMMISSIONING_SEQUENCE,
+  GROUNDING_PROTECTION_SPECS,
   INVERTER_PROGRAM_CODES,
   MECHANIC_ATOZ_STEPS,
   MECHANIC_TOOLKIT,
@@ -77,7 +79,7 @@ const MechanicStepDiagramSVG: React.FC<{ type: MechanicAtoZStep['diagramType'] }
           <text x="205" y="144" textAnchor="middle" fill="#059669" fontSize="9.5" fontWeight="700">1.8x Panel Height Gap</text>
           <circle cx="405" cy="38" r="18" fill="#F59E0B" fillOpacity="0.2" stroke="#D97706" strokeWidth="2" />
           <text x="405" y="42" textAnchor="middle" fill="#D97706" fontSize="9.5" fontWeight="700">180° S</text>
-          <text x="160" y="34" textAnchor="middle" fill="#0F172A" fontSize="10" fontWeight="700">Chalk Line Row Alignment · True South</text>
+          <text x="160" y="34" textAnchor="middle" fill="#64748B" fontSize="10" fontWeight="700">Chalk Line Row Alignment · True South</text>
         </g>
       )}
 
@@ -240,6 +242,11 @@ export const MechanicAtoZGuide: React.FC<MechanicAtoZGuideProps> = ({
   onResetChecklist,
 }) => {
   const [showProgramCodes, setShowProgramCodes] = useState(true);
+  const [selectedGroundingId, setSelectedGroundingId] = useState<string>('gnd-5kw');
+
+  const activeGroundingSpec =
+    GROUNDING_PROTECTION_SPECS.find((g) => g.id === selectedGroundingId) ||
+    GROUNDING_PROTECTION_SPECS[2];
 
   const activeStep =
     MECHANIC_ATOZ_STEPS.find((s) => s.id === activeStepId) || MECHANIC_ATOZ_STEPS[0];
@@ -674,6 +681,221 @@ export const MechanicAtoZGuide: React.FC<MechanicAtoZGuideProps> = ({
             </table>
           </div>
         )}
+      </div>
+      {/* Grounding & Lightning Protection (1kW–20kW Earthing Pit & Rod Wire Gauge Requirements) */}
+      <div
+        id="mechanic-grounding-protection"
+        className="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-5"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <p className="text-xs font-medium text-emerald-700 dark:text-emerald-400 mb-1 flex items-center gap-1.5">
+              <Zap className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Grounding &amp; Lightning Protection · ارتھنگ پِٹ اور لائٹننگ راڈ کے تار گیج</span>
+            </p>
+            <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+              سسٹم سائز (1kW تا 20kW) کے مطابق ارتھنگ اور آسمانی بجلی سے تحفظ
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              اپنے سولر سسٹم کی گنجائش منتخب کریں تاکہ گراؤنڈنگ راڈ کی گہرائی، ارتھ پِٹ تار کا گیج (mm² / AWG / SWG) اور لائٹننگ اریسٹر کیبل دیکھ سکیں
+            </p>
+          </div>
+
+          <div
+            role="group"
+            aria-label="ارتھنگ سسٹم سائز منتخب کریں"
+            className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start"
+          >
+            {GROUNDING_PROTECTION_SPECS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelectedGroundingId(item.id)}
+                aria-pressed={activeGroundingSpec.id === item.id}
+                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-mono-tech font-bold transition-colors whitespace-nowrap shrink-0 ${
+                  activeGroundingSpec.id === item.id
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {item.capacityLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Selected Capacity Spotlight + Visual Pit Cross-Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 space-y-1">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                ارتھ پِٹ کاپر تار گیج (Earthing Pit Wire)
+              </p>
+              <p dir="ltr" className="text-base font-extrabold font-mono-tech text-emerald-700 dark:text-emerald-400">
+                {activeGroundingSpec.earthWireMm2} · {activeGroundingSpec.earthWireAwg}
+              </p>
+              <p dir="ltr" className="text-xs font-mono-tech text-slate-600 dark:text-slate-300">
+                Pakistani SWG: {activeGroundingSpec.earthWireSwg}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 space-y-1">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                لائٹننگ راڈ ڈاؤن کنڈکٹر (LA Down Wire)
+              </p>
+              <p dir="ltr" className="text-base font-extrabold font-mono-tech text-red-700 dark:text-red-400">
+                {activeGroundingSpec.lightningWireMm2} · {activeGroundingSpec.lightningWireAwg}
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                لائٹننگ پِٹ دیگر پِٹس سے کم از کم 15 فٹ دور
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 space-y-1">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                راڈ کی گہرائی اور تفصیل (Ground Rod Spec)
+              </p>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {activeGroundingSpec.rodDepthFt}
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {activeGroundingSpec.rodSpecUrdu}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3.5 space-y-1">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                مطلوبہ پِٹس و مزاحمت (Max Resistance)
+              </p>
+              <p dir="ltr" className="text-base font-extrabold font-mono-tech text-amber-700 dark:text-amber-400">
+                ≤ {activeGroundingSpec.maxResistanceOhms.toFixed(1)} Ω
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {activeGroundingSpec.pitCount}
+              </p>
+            </div>
+
+            <div className="sm:col-span-2 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/20 p-3.5 text-xs text-slate-700 dark:text-slate-200 space-y-1">
+              <p>
+                <strong>کیمیکل بیک فِل:</strong> {activeGroundingSpec.pitBackfillUrdu}
+              </p>
+              <p>
+                <strong>فیلڈ اصول ({activeGroundingSpec.capacityLabel}):</strong> {activeGroundingSpec.noteUrdu}
+              </p>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col justify-between space-y-2.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-bold text-emerald-300">
+                ارتھنگ پِٹ و لائٹننگ راڈ سیکشن ({activeGroundingSpec.capacityLabel})
+              </span>
+              <span dir="ltr" className="font-mono-tech text-[11px] text-amber-300">
+                Depth: {activeGroundingSpec.rodDepthMinFt}+ ft · ≤{activeGroundingSpec.maxResistanceOhms}Ω
+              </span>
+            </div>
+
+            <svg
+              viewBox="0 0 360 176"
+              className="w-full h-auto rounded-lg bg-slate-900/75 border border-slate-800"
+              role="img"
+              aria-label={`${activeGroundingSpec.capacityLabel} سولر سسٹم کے لیے گراؤنڈنگ راڈ اور ارتھنگ پِٹ وائر گیج خاکہ`}
+            >
+              {/* Ground Surface Line */}
+              <line x1="16" y1="54" x2="344" y2="54" stroke="#64748B" strokeWidth="2" />
+              <text x="24" y="46" fill="#94A3B8" fontSize="9">Ground Level (0 ft)</text>
+
+              {/* Solar Frame / Inverter Box */}
+              <rect x="26" y="14" width="110" height="32" rx="5" fill="#0F172A" stroke="#10B981" strokeWidth="1.8" />
+              <text x="81" y="34" textAnchor="middle" fill="#6EE7B7" fontSize="9" fontWeight="700">
+                Inverter + PV SPD
+              </text>
+
+              {/* Earthing Pit 1 (Copper Rod + Chemical Bore) */}
+              <rect x="112" y="54" width="54" height="106" rx="4" fill="#1E293B" stroke="#475569" strokeWidth="1.2" />
+              <rect x="136" y="56" width="6" height="98" rx="2" fill="#D97706" />
+              <path d="M81,46 L81,62 L139,62" fill="none" stroke="#10B981" strokeWidth="3" />
+              <circle cx="139" cy="62" r="4" fill="#FBBF24" />
+              <text x="139" y="170" textAnchor="middle" fill="#6EE7B7" fontSize="8.5" fontWeight="700">
+                Pit Wire: {activeGroundingSpec.earthWireMm2} ({activeGroundingSpec.earthWireAwg})
+              </text>
+
+              {/* Lightning Arrestor Pole & Separate Pit (15ft away) */}
+              <line x1="278" y1="8" x2="278" y2="54" stroke="#EF4444" strokeWidth="3" />
+              <polygon points="278,3 272,14 284,14" fill="#F87171" />
+              <text x="278" y="28" textAnchor="end" dx="-8" fill="#FCA5A5" fontSize="8.5" fontWeight="700">
+                LA Air Terminal
+              </text>
+
+              <rect x="251" y="54" width="54" height="106" rx="4" fill="#1E293B" stroke="#7F1D1D" strokeWidth="1.2" />
+              <rect x="275" y="56" width="6" height="98" rx="2" fill="#F59E0B" />
+              <path d="M278,54 L278,62" fill="none" stroke="#EF4444" strokeWidth="3" />
+              <text x="278" y="170" textAnchor="middle" fill="#FCA5A5" fontSize="8.5" fontWeight="700">
+                LA: {activeGroundingSpec.lightningWireMm2} ({activeGroundingSpec.lightningWireAwg})
+              </text>
+
+              {/* 15ft Pit Separation Dimension */}
+              <line x1="166" y1="106" x2="251" y2="106" stroke="#38BDF8" strokeWidth="1.5" strokeDasharray="3 3" />
+              <text x="208.5" y="99" textAnchor="middle" fill="#7DD3FC" fontSize="8.5" fontWeight="700">
+                ≥ 15 ft Gap
+              </text>
+              <text x="208.5" y="122" textAnchor="middle" fill="#CBD5E1" fontSize="8.5">
+                {activeGroundingSpec.rodDepthMinFt} ft Deep
+              </text>
+            </svg>
+          </div>
+        </div>
+
+        {/* Full 1kW-20kW Reference Table */}
+        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table className="w-full text-right text-xs sm:text-sm border-collapse">
+            <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200">
+              <tr>
+                <th className="py-3 px-3 font-bold whitespace-nowrap">سسٹم سائز</th>
+                <th className="py-3 px-3 font-bold whitespace-nowrap">راڈ گہرائی (Depth)</th>
+                <th className="py-3 px-3 font-bold whitespace-nowrap">ارتھ پِٹ تار گیج</th>
+                <th className="py-3 px-3 font-bold whitespace-nowrap">لائٹننگ راڈ تار</th>
+                <th className="py-3 px-3 font-bold whitespace-nowrap">حد مزاحمت</th>
+                <th className="py-3 px-3 font-bold">پِٹس کی تعداد</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {GROUNDING_PROTECTION_SPECS.map((row) => {
+                const isSelected = row.id === activeGroundingSpec.id;
+                return (
+                  <tr
+                    key={row.id}
+                    onClick={() => setSelectedGroundingId(row.id)}
+                    className={`cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-emerald-50/80 dark:bg-emerald-950/30'
+                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                    }`}
+                  >
+                    <td className="py-2.5 px-3 font-mono-tech font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
+                      {row.capacityLabel}
+                    </td>
+                    <td className="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200 whitespace-nowrap">
+                      {row.rodDepthFt}
+                    </td>
+                    <td dir="ltr" className="py-2.5 px-3 font-mono-tech font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                      {row.earthWireMm2} ({row.earthWireAwg})
+                    </td>
+                    <td dir="ltr" className="py-2.5 px-3 font-mono-tech font-bold text-red-700 dark:text-red-400 whitespace-nowrap">
+                      {row.lightningWireMm2} ({row.lightningWireAwg})
+                    </td>
+                    <td dir="ltr" className="py-2.5 px-3 font-mono-tech font-bold text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                      ≤ {row.maxResistanceOhms.toFixed(1)} Ω
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
+                      {row.pitCount}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );

@@ -3,13 +3,22 @@
 
 @layer base {
   :root {
-    --font-urdu: 'Noto Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-urdu: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-urdu-naskh: 'Noto Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   }
 
   html {
     font-family: var(--font-urdu);
     scroll-behavior: smooth;
+  }
+
+  html.urdu-naskh {
+    font-family: var(--font-urdu-naskh);
+  }
+
+  body {
+    line-height: 1.85;
   }
 
   .font-mono-tech {

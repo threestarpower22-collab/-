@@ -29,9 +29,12 @@ import {
   ChevronRight,
   Sliders,
   X,
+  Share2,
+  Phone,
 } from 'lucide-react';
 import { CalculatorTab } from './Calculators';
 import { UstadTab } from './UstadFieldLab';
+import { CONTACT_PHONE_DISPLAY, CONTACT_TEL_HREF } from './ShareAndInstallModal';
 
 interface FloatingToolbarProps {
   isDark: boolean;
@@ -43,6 +46,7 @@ interface FloatingToolbarProps {
   onFocusSearch: () => void;
   onOpenSmartChat?: () => void;
   onOpenFullPdf?: () => void;
+  onOpenShareModal?: (tab: 'install' | 'share') => void;
 }
 
 type ColorTone =
@@ -103,6 +107,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
   onFocusSearch,
   onOpenSmartChat,
   onOpenFullPdf,
+  onOpenShareModal,
 }) => {
   // Starts minimized on app launch
   const [isCollapsed, setIsCollapsed] = useState(true);
@@ -338,6 +343,40 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
         } else {
           window.print();
         }
+      },
+    },
+    ...(onOpenShareModal
+      ? [
+          {
+            id: 'install-app',
+            label: 'ڈاؤنلوڈ / انسٹال',
+            Icon: Download,
+            tone: 'amber' as ColorTone,
+            onClick: () => {
+              setActiveId('install-app');
+              onOpenShareModal('install');
+            },
+          },
+          {
+            id: 'share-app',
+            label: 'ایپ شیئر کریں',
+            Icon: Share2,
+            tone: 'emerald' as ColorTone,
+            onClick: () => {
+              setActiveId('share-app');
+              onOpenShareModal('share');
+            },
+          },
+        ]
+      : []),
+    {
+      id: 'contact-call',
+      label: `رابطہ ${CONTACT_PHONE_DISPLAY}`,
+      Icon: Phone,
+      tone: 'teal',
+      onClick: () => {
+        setActiveId('contact-call');
+        window.location.href = CONTACT_TEL_HREF;
       },
     },
   ];

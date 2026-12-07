@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Cable,
   CheckSquare,
@@ -26,12 +27,16 @@ import {
   Activity,
   Compass,
   TrendingUp,
+  FileText,
+  Gauge,
+  CheckCircle2,
 } from 'lucide-react';
 import {
   EXISTING_WIRING_CHECKS,
   EXISTING_WIRING_FAULTS,
   LOAD_SEPARATION_ITEMS,
   CITY_TILT_ANGLES,
+  GROUNDING_PROTECTION_SPECS,
 } from '../data/solarData';
 
 interface ExistingWiringGuideProps {
@@ -131,7 +136,7 @@ const WIRE_GAUGE_SPECS: Record<TopologyMode, WireGaugeRow[]> = {
     },
     {
       circuitUrdu: 'ہیوی / اسمارٹ لوڈ بس بار (1.5T AC / واٹر پمپ)',
-      mm2: '4 mm² (7/044 Cu)',
+      mm2: '4 mm² (7/036 Cu)',
       awg: '12 AWG',
       ampBreaker: '20A–25A 1P/2P MCB',
       noteUrdu: 'فیز اور Main N1 دونوں الگ کھینچیں',
@@ -411,17 +416,36 @@ const calculateVoltageDrop = (
   };
 };
 
-const InteractiveWiringTopologySVG: React.FC = () => {
-  const [topology, setTopology] = useState<TopologyMode>('single');
-  const [wiringLayout, setWiringLayout] = useState<WiringArchitecture>('optimized');
+interface InteractiveWiringTopologyProps {
+  topology: TopologyMode;
+  onChangeTopology: (mode: TopologyMode) => void;
+  wiringLayout: WiringArchitecture;
+  onChangeWiringLayout: React.Dispatch<React.SetStateAction<WiringArchitecture>>;
+  calcPowerKw: number;
+  onChangeCalcPowerKw: (kw: number) => void;
+  cableLengthInput: string;
+  onChangeCableLengthInput: (val: string) => void;
+  selectedGaugeMm2: number;
+  onChangeSelectedGaugeMm2: (mm2: number) => void;
+}
+
+const InteractiveWiringTopologySVG: React.FC<InteractiveWiringTopologyProps> = ({
+  topology,
+  onChangeTopology,
+  wiringLayout,
+  onChangeWiringLayout,
+  calcPowerKw,
+  onChangeCalcPowerKw,
+  cableLengthInput,
+  onChangeCableLengthInput,
+  selectedGaugeMm2,
+  onChangeSelectedGaugeMm2,
+}) => {
   const [pathFilter, setPathFilter] = useState<PathHighlight>('all');
   const [selectedNode, setSelectedNode] = useState<InspectNode>('backupdb');
   const [showSubPanel, setShowSubPanel] = useState(false);
   const [showSubPanelTooltip, setShowSubPanelTooltip] = useState(false);
   const [showCurrentFlow, setShowCurrentFlow] = useState(false);
-  const [calcPowerKw, setCalcPowerKw] = useState<number>(5);
-  const [cableLengthInput, setCableLengthInput] = useState<string>('');
-  const [selectedGaugeMm2, setSelectedGaugeMm2] = useState<number>(4);
   const [hoveredPath, setHoveredPath] = useState<{
     key: HoveredPathKey;
     x: number;
@@ -476,7 +500,7 @@ const InteractiveWiringTopologySVG: React.FC = () => {
       clonedSvg.setAttribute('height', String(exportHeight));
       clonedSvg.setAttribute('viewBox', `0 0 760 ${svgHeight}`);
       clonedSvg.style.fontFamily =
-        "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif";
+        "'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
       const serializer = new XMLSerializer();
       const svgString = serializer.serializeToString(clonedSvg);
@@ -551,7 +575,7 @@ const InteractiveWiringTopologySVG: React.FC = () => {
         >
           <button
             type="button"
-            onClick={() => setTopology('single')}
+            onClick={() => onChangeTopology('single')}
             aria-pressed={topology === 'single'}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
               topology === 'single'
@@ -563,7 +587,7 @@ const InteractiveWiringTopologySVG: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setTopology('three')}
+            onClick={() => onChangeTopology('three')}
             aria-pressed={topology === 'three'}
             className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
               topology === 'three'
@@ -585,7 +609,7 @@ const InteractiveWiringTopologySVG: React.FC = () => {
             role="switch"
             aria-checked={isOptimized}
             aria-label="Toggle Standard vs Optimized Solar-Integrated Wiring Layout"
-            onClick={() => setWiringLayout((prev) => (prev === 'optimized' ? 'standard' : 'optimized'))}
+            onClick={() => onChangeWiringLayout((prev) => (prev === 'optimized' ? 'standard' : 'optimized'))}
             className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
               isOptimized ? 'bg-emerald-600' : 'bg-slate-500 dark:bg-slate-600'
             }`}
@@ -605,7 +629,7 @@ const InteractiveWiringTopologySVG: React.FC = () => {
           >
             <button
               type="button"
-              onClick={() => setWiringLayout('standard')}
+              onClick={() => onChangeWiringLayout('standard')}
               aria-pressed={!isOptimized}
               className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
                 !isOptimized
@@ -618,7 +642,7 @@ const InteractiveWiringTopologySVG: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setWiringLayout('optimized')}
+              onClick={() => onChangeWiringLayout('optimized')}
               aria-pressed={isOptimized}
               className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 transition-all ${
                 isOptimized
@@ -1864,7 +1888,7 @@ const InteractiveWiringTopologySVG: React.FC = () => {
                       <button
                         key={presetKw}
                         type="button"
-                        onClick={() => setCalcPowerKw(presetKw)}
+                        onClick={() => onChangeCalcPowerKw(presetKw)}
                         className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-mono-tech font-bold border transition-colors ${
                           calcPowerKw === presetKw
                             ? 'bg-amber-600 text-white border-amber-500'
@@ -1890,7 +1914,7 @@ const InteractiveWiringTopologySVG: React.FC = () => {
                       max={50}
                       step={0.5}
                       value={calcPowerKw}
-                      onChange={(e) => setCalcPowerKw(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+                      onChange={(e) => onChangeCalcPowerKw(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
                       dir="ltr"
                       className="w-20 min-h-[34px] px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-mono-tech font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
@@ -2086,14 +2110,14 @@ const InteractiveWiringTopologySVG: React.FC = () => {
                       max={500}
                       placeholder="مثلاً 35"
                       value={cableLengthInput}
-                      onChange={(e) => setCableLengthInput(e.target.value)}
+                      onChange={(e) => onChangeCableLengthInput(e.target.value)}
                       dir="ltr"
                       className="w-full min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono-tech font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                     />
                     {hasLength && (
                       <button
                         type="button"
-                        onClick={() => setCableLengthInput('')}
+                        onClick={() => onChangeCableLengthInput('')}
                         className="min-h-[38px] px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-red-600 shrink-0"
                       >
                         صاف
@@ -2105,7 +2129,7 @@ const InteractiveWiringTopologySVG: React.FC = () => {
                       <button
                         key={m}
                         type="button"
-                        onClick={() => setCableLengthInput(String(m))}
+                        onClick={() => onChangeCableLengthInput(String(m))}
                         className={`px-2 py-0.5 rounded text-[10px] font-mono-tech font-bold border transition-colors ${
                           cableLengthInput === String(m)
                             ? 'bg-sky-600 text-white border-sky-500'
@@ -2129,7 +2153,7 @@ const InteractiveWiringTopologySVG: React.FC = () => {
                   <select
                     id="voltage-drop-gauge-select"
                     value={selectedGaugeMm2}
-                    onChange={(e) => setSelectedGaugeMm2(Number(e.target.value))}
+                    onChange={(e) => onChangeSelectedGaugeMm2(Number(e.target.value))}
                     dir="ltr"
                     className="w-full min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono-tech font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                   >
@@ -2159,7 +2183,7 @@ const InteractiveWiringTopologySVG: React.FC = () => {
                     max={50}
                     step={0.5}
                     value={calcPowerKw}
-                    onChange={(e) => setCalcPowerKw(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+                    onChange={(e) => onChangeCalcPowerKw(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
                     dir="ltr"
                     className="w-full min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono-tech font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
@@ -2241,7 +2265,7 @@ const InteractiveWiringTopologySVG: React.FC = () => {
                       </p>
                       <button
                         type="button"
-                        onClick={() => setSelectedGaugeMm2(vDrop.recommendedOption!.mm2)}
+                        onClick={() => onChangeSelectedGaugeMm2(vDrop.recommendedOption!.mm2)}
                         className="min-h-[34px] px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition-colors"
                       >
                         تجویز کردہ {vDrop.recommendedOption.mm2}mm² منتخب کریں
@@ -3025,6 +3049,725 @@ const OptimalTiltAngleCalculator: React.FC = () => {
   );
 };
 
+interface GroundingAuditModuleProps {
+  selectedKw: number;
+  onSelectKw: (kw: number) => void;
+  earthOhmsInput: string;
+  onChangeEarthOhmsInput: (val: string) => void;
+}
+
+const GroundingAndAuditModule: React.FC<GroundingAuditModuleProps> = ({
+  selectedKw,
+  onSelectKw,
+  earthOhmsInput,
+  onChangeEarthOhmsInput,
+}) => {
+  const activeSpec =
+    GROUNDING_PROTECTION_SPECS.find((s) => s.kw === selectedKw) ||
+    GROUNDING_PROTECTION_SPECS[2];
+
+  const parsedOhms = Number(earthOhmsInput);
+  const hasReading =
+    earthOhmsInput.trim() !== '' && Number.isFinite(parsedOhms) && parsedOhms >= 0;
+  const isPass = hasReading && parsedOhms <= activeSpec.maxResistanceOhms;
+
+  return (
+    <div className="space-y-6">
+      {/* 1. Grounding & Lightning Protection Table (1kW, 3kW, 5kW, 10kW, 20kW) */}
+      <div
+        id="grounding-lightning-table"
+        className="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 space-y-4"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Zap className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+              <span>Grounding &amp; Lightning Protection · ارتھنگ راڈ گہرائی اور تار گیج چارٹ (1kW–20kW)</span>
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              1kW، 3kW، 5kW، 10kW اور 20kW سولر سسٹمز کے لیے گراؤنڈ راڈ کی گہرائی (فٹ) اور ارتھنگ کیبل کا معیاری گیج (AWG / mm²)
+            </p>
+          </div>
+          <span
+            dir="ltr"
+            className="text-[11px] font-mono-tech font-bold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 self-start"
+          >
+            IEC 62305 / Earthing &lt; 2Ω
+          </span>
+        </div>
+
+        {/* Visual Depth Comparison Bars */}
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          {GROUNDING_PROTECTION_SPECS.map((spec) => {
+            const isSelected = spec.kw === selectedKw;
+            const depthPct = Math.round((spec.rodDepthMinFt / 16) * 100);
+            return (
+              <button
+                key={spec.id}
+                type="button"
+                onClick={() => onSelectKw(spec.kw)}
+                className={`rounded-xl border p-3 text-right transition-colors space-y-2 ${
+                  isSelected
+                    ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 hover:border-emerald-400'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1" dir="ltr">
+                  <span className="text-xs font-mono-tech font-extrabold text-slate-900 dark:text-white">
+                    {spec.capacityLabel}
+                  </span>
+                  <span className="text-[10px] font-mono-tech font-bold text-emerald-700 dark:text-emerald-400">
+                    {spec.rodDepthMinFt}ft+
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden" dir="ltr">
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    style={{ width: `${Math.min(100, depthPct)}%` }}
+                  />
+                </div>
+                <p dir="ltr" className="text-[10.5px] font-mono-tech text-slate-600 dark:text-slate-300 truncate">
+                  {spec.earthWireMm2.split(' ')[0]} mm² ({spec.earthWireAwg})
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table className="w-full text-right border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100">
+                <th className="p-3 font-bold whitespace-nowrap">سسٹم گنجائش</th>
+                <th className="p-3 font-bold whitespace-nowrap">راڈ کی گہرائی (Feet)</th>
+                <th className="p-3 font-bold whitespace-nowrap">ارتھنگ تار (mm² / AWG)</th>
+                <th className="p-3 font-bold whitespace-nowrap">لائٹننگ اریسٹر تار</th>
+                <th className="p-3 font-bold whitespace-nowrap">زیادہ سے زیادہ مزاحمت</th>
+                <th className="p-3 font-bold">پِٹس و فیلڈ نوٹ</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
+              {GROUNDING_PROTECTION_SPECS.map((row) => {
+                const isSelected = row.kw === selectedKw;
+                return (
+                  <tr
+                    key={row.id}
+                    id={row.id}
+                    onClick={() => onSelectKw(row.kw)}
+                    className={`cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-emerald-50/75 dark:bg-emerald-950/30'
+                        : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                    }`}
+                  >
+                    <td dir="ltr" className="p-3 font-mono-tech font-extrabold text-slate-900 dark:text-white whitespace-nowrap">
+                      {row.capacityLabel}
+                    </td>
+                    <td className="p-3 font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                      {row.rodDepthFt}
+                    </td>
+                    <td dir="ltr" className="p-3 font-mono-tech font-bold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                      {row.earthWireMm2} ({row.earthWireAwg})
+                    </td>
+                    <td dir="ltr" className="p-3 font-mono-tech font-bold text-red-700 dark:text-red-400 whitespace-nowrap">
+                      {row.lightningWireMm2} ({row.lightningWireAwg})
+                    </td>
+                    <td dir="ltr" className="p-3 font-mono-tech font-bold text-sky-700 dark:text-sky-400 whitespace-nowrap">
+                      ≤ {row.maxResistanceOhms.toFixed(1)} Ω
+                    </td>
+                    <td className="p-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                      <strong>{row.pitCount}:</strong> {row.noteUrdu}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* 2. Interactive System Grounding Audit (Ohms Validator) */}
+      <div
+        id="system-grounding-audit"
+        className="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 space-y-4"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Gauge className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+              <span>System Grounding Audit · ارتھ مزاحمت (Ohms) حفاظتی جانچ</span>
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              ارتھ ٹیسٹر پر ماپی گئی مزاحمت (Ω) درج کریں — 1kW تا 20kW حفاظتی معیار کے مطابق فوری Pass / Action Required نتیجہ حاصل کریں
+            </p>
+          </div>
+          <span
+            dir="ltr"
+            className="text-xs font-mono-tech font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 self-start"
+          >
+            {activeSpec.capacityLabel} Limit: ≤ {activeSpec.maxResistanceOhms.toFixed(1)} Ω
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+          <div className="md:col-span-6 space-y-3">
+            <div>
+              <span className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                سسٹم سائز منتخب کریں (1kW–20kW)
+              </span>
+              <div className="flex flex-wrap gap-1.5" dir="ltr">
+                {GROUNDING_PROTECTION_SPECS.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => onSelectKw(s.kw)}
+                    className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-mono-tech font-bold border transition-colors ${
+                      selectedKw === s.kw
+                        ? 'bg-slate-900 dark:bg-amber-600 text-white border-slate-900 dark:border-amber-500'
+                        : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-amber-500'
+                    }`}
+                  >
+                    {s.capacityLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="grounding-ohms-input"
+                className="block text-xs font-bold text-slate-700 dark:text-slate-200"
+              >
+                ماپی گئی ارتھ مزاحمت (Measured Earth Resistance in Ohms Ω)
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="grounding-ohms-input"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={0.1}
+                  placeholder="مثلاً 1.2"
+                  value={earthOhmsInput}
+                  onChange={(e) => onChangeEarthOhmsInput(e.target.value)}
+                  dir="ltr"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm font-mono-tech font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                {earthOhmsInput && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeEarthOhmsInput('')}
+                    className="min-h-[42px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-red-600 shrink-0"
+                  >
+                    صاف
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5 pt-1" dir="ltr">
+                {[0.8, 1.4, 1.9, 2.8, 4.5].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => onChangeEarthOhmsInput(String(val))}
+                    className={`px-2.5 py-1 rounded text-[11px] font-mono-tech font-bold border transition-colors ${
+                      earthOhmsInput === String(val)
+                        ? 'bg-amber-600 text-white border-amber-500'
+                        : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-500'
+                    }`}
+                  >
+                    {val} Ω
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="md:col-span-6">
+            {!hasReading ? (
+              <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/50 p-5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-2">
+                <p className="font-bold text-slate-800 dark:text-slate-100">
+                  ارتھ ٹیسٹ ریڈنگ درج کریں
+                </p>
+                <p>
+                  {activeSpec.capacityLabel} سولر سسٹم کے لیے محفوظ ارتھنگ کی حد{' '}
+                  <strong dir="ltr" className="font-mono-tech text-emerald-700 dark:text-emerald-400">
+                    ≤ {activeSpec.maxResistanceOhms.toFixed(1)} Ω
+                  </strong>{' '}
+                  اور مطلوبہ راڈ گہرائی <strong>{activeSpec.rodDepthFt}</strong> ہے۔
+                </p>
+              </div>
+            ) : (
+              <div
+                role="status"
+                className={`rounded-xl border p-4 sm:p-5 space-y-3 ${
+                  isPass
+                    ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/85 dark:bg-emerald-950/30'
+                    : 'border-red-300 dark:border-red-800 bg-red-50/90 dark:bg-red-950/30'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    {isPass ? (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" aria-hidden="true" />
+                    )}
+                    <span
+                      className={`text-sm sm:text-base font-extrabold ${
+                        isPass
+                          ? 'text-emerald-800 dark:text-emerald-300'
+                          : 'text-red-800 dark:text-red-300'
+                      }`}
+                    >
+                      {isPass
+                        ? 'Pass — ارتھنگ سسٹم محفوظ معیار کے مطابق ہے'
+                        : 'Action Required — ارتھنگ مزاحمت حد سے زیادہ ہے!'}
+                    </span>
+                  </div>
+
+                  <span
+                    dir="ltr"
+                    className={`px-2.5 py-1 rounded-lg text-xs font-mono-tech font-extrabold border ${
+                      isPass
+                        ? 'bg-emerald-600 text-white border-emerald-500'
+                        : 'bg-red-600 text-white border-red-500'
+                    }`}
+                  >
+                    {isPass ? 'PASS' : 'ACTION REQUIRED'} · {parsedOhms.toFixed(1)}Ω
+                  </span>
+                </div>
+
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  {isPass ? (
+                    <>
+                      ماپی گئی ریڈنگ <strong dir="ltr">{parsedOhms.toFixed(1)} Ω</strong> منتخب{' '}
+                      <strong dir="ltr">{activeSpec.capacityLabel}</strong> معیار (
+                      <strong dir="ltr">≤ {activeSpec.maxResistanceOhms.toFixed(1)} Ω</strong>) پر پورا اترتی ہے۔{' '}
+                      <span dir="ltr" className="font-mono-tech font-bold">
+                        {activeSpec.earthWireMm2} ({activeSpec.earthWireAwg})
+                      </span>{' '}
+                      تار اور براس کلیمپس کو چیک کر کے لاگ محفوظ کریں۔
+                    </>
+                  ) : (
+                    <>
+                      ماپی گئی ریڈنگ <strong dir="ltr">{parsedOhms.toFixed(1)} Ω</strong>، منتخب{' '}
+                      <strong dir="ltr">{activeSpec.capacityLabel}</strong> کی زیادہ سے زیادہ حد (
+                      <strong dir="ltr">{activeSpec.maxResistanceOhms.toFixed(1)} Ω</strong>) سے{' '}
+                      <strong dir="ltr">{(parsedOhms - activeSpec.maxResistanceOhms).toFixed(1)} Ω</strong>{' '}
+                      زیادہ ہے۔ فوراً ارتھ پِٹ میں پانی اور بینٹونائٹ/کیمیکل کمپاؤنڈ شامل کریں، راڈ کو{' '}
+                      <strong>{activeSpec.rodDepthFt}</strong> تک گہرا کریں یا متوازی دوسرا ارتھ بور جوڑیں۔
+                    </>
+                  )}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const SubPanelExpansionGuide: React.FC<{ topology: TopologyMode }> = ({ topology }) => {
+  const [subTopology, setSubTopology] = useState<TopologyMode>(topology);
+  const [feederBreaker, setFeederBreaker] = useState<25 | 32 | 40>(32);
+
+  useEffect(() => {
+    setSubTopology(topology);
+  }, [topology]);
+
+  const isThree = subTopology === 'three';
+  const feederCable = feederBreaker === 40 ? '10 mm² (8 AWG)' : feederBreaker === 32 ? '6 mm² (10 AWG)' : '4 mm² (12 AWG)';
+
+  return (
+    <div
+      id="sub-panel-expansion"
+      className="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 space-y-4"
+    >
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <GitBranch className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true" />
+            <span>Sub-Panel Expansion Guide · اضافی ذیلی DB باکس لگانے کا مکمل خاکہ</span>
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            اوپری منزل یا الگ پورشن کے لیے ذیلی DB باکس لگاتے وقت الگ بیک اپ نیوٹرل بس بار (N2) اور ارتھ بس بار (PE) کے کنکشن دیکھیں
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800" role="group" aria-label="سب پینل فیز منتخب کریں">
+            <button
+              type="button"
+              onClick={() => setSubTopology('single')}
+              className={`min-h-[34px] px-3 rounded-lg text-xs font-bold transition-colors ${
+                !isThree ? 'bg-amber-600 text-white' : 'text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              Single-Phase (2P)
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTopology('three')}
+              className={`min-h-[34px] px-3 rounded-lg text-xs font-bold transition-colors ${
+                isThree ? 'bg-sky-600 text-white' : 'text-slate-700 dark:text-slate-300'
+              }`}
+            >
+              Three-Phase (4P)
+            </button>
+          </div>
+
+          <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800" dir="ltr">
+            {([25, 32, 40] as const).map((amp) => (
+              <button
+                key={amp}
+                type="button"
+                onClick={() => setFeederBreaker(amp)}
+                className={`min-h-[34px] px-2.5 rounded-lg text-xs font-mono-tech font-bold transition-colors ${
+                  feederBreaker === amp ? 'bg-emerald-600 text-white' : 'text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                {amp}A
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Visual Sub-Panel Auxiliary DB Wiring Diagram (SVG) */}
+      <figure className="rounded-xl bg-slate-950 border border-slate-800 p-3 sm:p-4 overflow-x-auto">
+        <svg
+          viewBox="0 0 760 280"
+          className="w-full min-w-[640px] h-auto"
+          role="img"
+          aria-label="مین انورٹر DB سے اضافی سب پینل DB باکس، بیک اپ نیوٹرل بس بار اور ارتھ بس بار کا بصری وائرنگ ڈایاگرام"
+        >
+          {/* Left: Main Solar / Inverter Distribution DB */}
+          <rect x="20" y="24" width="230" height="232" rx="10" fill="#0F172A" stroke="#F59E0B" strokeWidth="2.2" />
+          <text x="135" y="48" textAnchor="middle" fill="#FBBF24" fontSize="12" fontWeight="800">
+            MAIN SOLAR DB BOX
+          </text>
+          <text x="135" y="65" textAnchor="middle" fill="#94A3B8" fontSize="9.5">
+            ({isThree ? '400V L1/L2/L3 + N2' : '230V L + N2'} Backup Out)
+          </text>
+
+          {/* Main Feeder MCB */}
+          <rect x="44" y="82" width="182" height="44" rx="6" fill="#1E293B" stroke="#38BDF8" strokeWidth="1.6" />
+          <text x="135" y="102" textAnchor="middle" fill="#E0F2FE" fontSize="10.5" fontWeight="700">
+            Feeder MCB: {feederBreaker}A {isThree ? '4P' : '2P'}
+          </text>
+          <text x="135" y="118" textAnchor="middle" fill="#7DD3FC" fontSize="9">
+            Cable: {feederCable}
+          </text>
+
+          {/* Main Isolated Backup Neutral N2 Bus-Bar */}
+          <rect x="44" y="140" width="182" height="38" rx="6" fill="#064E3B" stroke="#34D399" strokeWidth="1.6" />
+          <text x="135" y="157" textAnchor="middle" fill="#6EE7B7" fontSize="10" fontWeight="800">
+            Main Backup Neutral (N2)
+          </text>
+          <text x="135" y="171" textAnchor="middle" fill="#A7F3D0" fontSize="8.5">
+            Keep N2 Separate from Grid N1!
+          </text>
+
+          {/* Main Earth Bus-Bar (PE) */}
+          <rect x="44" y="192" width="182" height="42" rx="6" fill="#022C22" stroke="#10B981" strokeWidth="1.6" />
+          <text x="135" y="211" textAnchor="middle" fill="#34D399" fontSize="10" fontWeight="800">
+            Main Earth Bus-Bar (PE)
+          </text>
+          <text x="135" y="226" textAnchor="middle" fill="#6EE7B7" fontSize="8.5">
+            To Earth Pit (&lt; 2 Ω)
+          </text>
+
+          {/* Interconnecting Trunk Cables */}
+          {/* Live Phase(s) */}
+          <line x1="250" y1="98" x2="430" y2="98" stroke="#EF4444" strokeWidth="4" />
+          <text x="340" y="90" textAnchor="middle" fill="#FCA5A5" fontSize="9.5" fontWeight="700">
+            {isThree ? 'L1 + L2 + L3 Live Phases' : 'Live Phase (L)'} · {feederCable}
+          </text>
+
+          {/* Isolated N2 Feeder */}
+          <line x1="250" y1="159" x2="430" y2="159" stroke="#38BDF8" strokeWidth="3.5" strokeDasharray="6 3" />
+          <text x="340" y="150" textAnchor="middle" fill="#7DD3FC" fontSize="9.5" fontWeight="700">
+            Isolated Backup Neutral (N2 Only)
+          </text>
+
+          {/* PE Earth Continuity */}
+          <line x1="250" y1="213" x2="430" y2="213" stroke="#10B981" strokeWidth="3.5" />
+          <text x="340" y="205" textAnchor="middle" fill="#6EE7B7" fontSize="9.5" fontWeight="700">
+            6–10mm² Green/Yellow Earth (PE)
+          </text>
+
+          {/* Right: Auxiliary Sub-Panel DB Box */}
+          <rect x="430" y="24" width="310" height="232" rx="10" fill="#0F172A" stroke="#38BDF8" strokeWidth="2.2" />
+          <text x="585" y="48" textAnchor="middle" fill="#38BDF8" fontSize="12" fontWeight="800">
+            AUXILIARY SUB-PANEL DB BOX
+          </text>
+          <text x="585" y="65" textAnchor="middle" fill="#94A3B8" fontSize="9.5">
+            (اوپری منزل / نیا پورشن — مقامی بیک اپ لوڈز)
+          </text>
+
+          {/* Local 30mA RCCB + Branch MCBs */}
+          <rect x="452" y="80" width="126" height="52" rx="6" fill="#1E293B" stroke="#F59E0B" strokeWidth="1.6" />
+          <text x="515" y="102" textAnchor="middle" fill="#FDE68A" fontSize="10" fontWeight="800">
+            {feederBreaker}A {isThree ? '4P' : '2P'} 30mA RCCB
+          </text>
+          <text x="515" y="119" textAnchor="middle" fill="#CBD5E1" fontSize="8.5">
+            Local Shock Protection
+          </text>
+
+          <rect x="592" y="80" width="128" height="52" rx="6" fill="#1E293B" stroke="#64748B" strokeWidth="1.4" />
+          <text x="656" y="102" textAnchor="middle" fill="#F8FAFC" fontSize="10" fontWeight="700">
+            Branch MCBs (10A/16A)
+          </text>
+          <text x="656" y="119" textAnchor="middle" fill="#94A3B8" fontSize="8.5">
+            Lights · Fans · Sockets
+          </text>
+          <line x1="578" y1="106" x2="592" y2="106" stroke="#EF4444" strokeWidth="3" />
+
+          {/* Sub-Panel Neutral Bus-Bar (N2) */}
+          <rect x="452" y="144" width="268" height="40" rx="6" fill="#082F49" stroke="#38BDF8" strokeWidth="1.8" />
+          <text x="586" y="162" textAnchor="middle" fill="#7DD3FC" fontSize="10.5" fontWeight="800">
+            SUB-PANEL NEUTRAL BUS-BAR (N2)
+          </text>
+          <text x="586" y="177" textAnchor="middle" fill="#BAE6FD" fontSize="8.5">
+            RCCB Out Neutral + All Sub-Panel Room Neutrals Bonded Here (Insulated from Box)
+          </text>
+
+          {/* Sub-Panel Earth Bus-Bar (PE) */}
+          <rect x="452" y="196" width="268" height="42" rx="6" fill="#022C22" stroke="#10B981" strokeWidth="1.8" />
+          <text x="586" y="214" textAnchor="middle" fill="#34D399" fontSize="10.5" fontWeight="800">
+            SUB-PANEL EARTH BUS-BAR (PE)
+          </text>
+          <text x="586" y="229" textAnchor="middle" fill="#A7F3D0" fontSize="8.5">
+            Bonded to Metal Enclosure + All Room 3-Pin Sockets Earth Wire
+          </text>
+        </svg>
+      </figure>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-3.5 space-y-1">
+          <p className="font-bold text-sky-700 dark:text-sky-400">1. علیحدہ نیوٹرل بس بار (N2)</p>
+          <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+            نئے سب پینل میں مین انورٹر کے بیک اپ نیوٹرل (N2) کو الگ انسولیٹڈ بس بار پر لگائیں؛ پرانے واپڈا نیوٹرل (N1) سے جوڑنے پر 30mA RCCB فوراً ٹرپ ہوگا۔
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-3.5 space-y-1">
+          <p className="font-bold text-emerald-700 dark:text-emerald-400">2. ارتھ بس بار (PE) بانڈنگ</p>
+          <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+            سب پینل کی PE بس بار کو 6mm² گرین/یلو کاپر سے مین ارتھ پِٹ اور نئے باکس کی دھاتی باڈی سے لازمی جوڑیں، اور کبھی N2 کے ساتھ شارٹ نہ کریں۔
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-3.5 space-y-1">
+          <p className="font-bold text-amber-700 dark:text-amber-400">3. فیڈر بریکر و تار سائز</p>
+          <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+            مین DB سے ذیلی DB تک <span dir="ltr" className="font-mono-tech font-bold">{feederBreaker}A {isThree ? '4P' : '2P'}</span> MCB اور کم از کم{' '}
+            <span dir="ltr" className="font-mono-tech font-bold">{feederCable}</span> خالص کاپر کیبل استعمال کریں۔
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface PhaseStepDef {
+  id: string;
+  stepNum: number;
+  titleUrdu: string;
+  probeUrdu: string;
+  readingDisplay: string;
+  readingSub: string;
+  resultUrdu: string;
+  highlightProbes: 'n-pe' | 'l-n' | 'diff-phase' | 'same-phase';
+}
+
+const PHASE_ID_STEPS: PhaseStepDef[] = [
+  {
+    id: 'step-n-pe',
+    stepNum: 1,
+    titleUrdu: '1. پہلے نیوٹرل (N) اور ارتھ (PE) کی تصدیق کریں',
+    probeUrdu: 'ملٹی میٹر کو 600V AC پر سیٹ کریں: کالی لیڈ (COM) ارتھ بس بار اور لال لیڈ نیوٹرل بس بار پر رکھیں۔',
+    readingDisplay: '0.4 V AC',
+    readingSub: 'N ↔ PE (< 2V Safe)',
+    resultUrdu: 'اگر وولٹیج 2V AC سے کم ہو تو نیوٹرل اور ارتھ درست ہیں (فیز شناخت کا بنیاد بن گیا)۔',
+    highlightProbes: 'n-pe',
+  },
+  {
+    id: 'step-l-n',
+    stepNum: 2,
+    titleUrdu: '2. ہر بریکر کو نیوٹرل (N) کے ساتھ چیک کریں',
+    probeUrdu: 'کالی لیڈ نیوٹرل (N) پر رکھیں اور لال لیڈ باری باری L1، L2، L3 کے بریکرز پر لگائیں۔',
+    readingDisplay: '230 V AC',
+    readingSub: 'L1-N / L2-N / L3-N',
+    resultUrdu: 'تینوں فیزز میں سے ہر ایک نیوٹرل کے مقابلے میں ~220V سے 240V AC دکھائے گا۔',
+    highlightProbes: 'l-n',
+  },
+  {
+    id: 'step-diff-phase',
+    stepNum: 3,
+    titleUrdu: '3. دو الگ فیزز کے درمیان وولٹیج ٹیسٹ (400V Check)',
+    probeUrdu: 'ایک لیڈ L1 (سرخ) اور دوسری L2 (پیلا) یا L3 (نیلا) پر رکھیں۔',
+    readingDisplay: '400 V AC',
+    readingSub: 'L1 ↔ L2 (Different Phase)',
+    resultUrdu: 'اگر میٹر 380V–415V AC دکھائے تو دونوں تاریں مختلف فیزز ہیں (مثلاً L1 اور L2)۔',
+    highlightProbes: 'diff-phase',
+  },
+  {
+    id: 'step-same-phase',
+    stepNum: 4,
+    titleUrdu: '4. ایک ہی فیز کے بریکرز الگ پہچاننا (0V Check)',
+    probeUrdu: 'اگر دو بریکرز پر لیڈز رکھنے سے وولٹیج صفر آئے تو سمجھ لیں دونوں ایک ہی فیز پر ہیں۔',
+    readingDisplay: '0.0 V AC',
+    readingSub: 'L1 ↔ L1 (Same Phase)',
+    resultUrdu: 'اب کلر ٹیپ (Red=L1, Yellow=L2, Blue=L3) لگا کر ACs اور کمروں کا لوڈ برابر تقسیم کریں۔',
+    highlightProbes: 'same-phase',
+  },
+];
+
+const PhaseIdentificationModule: React.FC = () => {
+  const [activeStepIdx, setActiveStepIdx] = useState(0);
+  const currentStep = PHASE_ID_STEPS[activeStepIdx] || PHASE_ID_STEPS[0];
+
+  return (
+    <div
+      id="phase-identification-guide"
+      className="scroll-mt-20 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-6 space-y-4"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Activity className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+            <span>Phase Identification Guide · ملٹی میٹر سے تھری فیز (L1, L2, L3) کی بصری شناخت</span>
+          </h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            گھر کے 3-فیز DB باکس میں لوڈ متوازن (Balanced) رکھنے کے لیے ملٹی میٹر سے تینوں فیزز پہچاننے کا مرحلہ وار طریقہ
+          </p>
+        </div>
+        <span
+          dir="ltr"
+          className="text-[11px] font-mono-tech font-bold px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/70 self-start"
+        >
+          DMM Mode: AC 600V~
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Step Buttons */}
+        <div className="lg:col-span-6 space-y-2.5">
+          {PHASE_ID_STEPS.map((st, idx) => {
+            const isActive = idx === activeStepIdx;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setActiveStepIdx(idx)}
+                className={`w-full text-right rounded-xl border p-3.5 transition-colors space-y-1 ${
+                  isActive
+                    ? 'border-amber-500 bg-amber-50/75 dark:bg-amber-950/30'
+                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 hover:border-amber-400'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                    {st.titleUrdu}
+                  </span>
+                  <span
+                    dir="ltr"
+                    className={`text-[11px] font-mono-tech font-extrabold px-2 py-0.5 rounded ${
+                      isActive
+                        ? 'bg-amber-600 text-white'
+                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    {st.readingDisplay}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {st.probeUrdu}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Visual Multimeter & 3-Phase DB Probe Diagram */}
+        <div className="lg:col-span-6 rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-col justify-between space-y-3">
+          <svg
+            viewBox="0 0 420 225"
+            className="w-full h-auto rounded-lg bg-slate-900/80 border border-slate-800"
+            role="img"
+            aria-label={`ملٹی میٹر فیز ٹیسٹ: ${currentStep.readingDisplay} (${currentStep.readingSub})`}
+          >
+            {/* 3-Phase DB Bus-Bars at Top */}
+            <rect x="20" y="16" width="380" height="72" rx="8" fill="#0F172A" stroke="#334155" strokeWidth="1.5" />
+            <text x="210" y="32" textAnchor="middle" fill="#94A3B8" fontSize="9.5" fontWeight="700">
+              HOME 3-PHASE DB TERMINALS
+            </text>
+
+            {/* L1 Red, L2 Yellow, L3 Blue, Neutral, Earth */}
+            {[
+              { id: 'L1', x: 58, color: '#EF4444', label: 'L1' },
+              { id: 'L2', x: 130, color: '#F59E0B', label: 'L2' },
+              { id: 'L3', x: 202, color: '#38BDF8', label: 'L3' },
+              { id: 'N', x: 282, color: '#94A3B8', label: 'N' },
+              { id: 'PE', x: 356, color: '#10B981', label: 'PE' },
+            ].map((term) => (
+              <g key={term.id}>
+                <circle cx={term.x} cy="56" r="13" fill={term.color} fillOpacity="0.22" stroke={term.color} strokeWidth="2" />
+                <text x={term.x} y="60" textAnchor="middle" fill="#F8FAFC" fontSize="10" fontWeight="800">
+                  {term.label}
+                </text>
+              </g>
+            ))}
+
+            {/* Digital Multimeter Body */}
+            <rect x="135" y="114" width="150" height="96" rx="10" fill="#1E293B" stroke="#F59E0B" strokeWidth="2" />
+            <rect x="150" y="126" width="120" height="44" rx="5" fill="#064E3B" stroke="#10B981" strokeWidth="1.2" />
+            <text x="210" y="148" textAnchor="middle" fill="#6EE7B7" fontSize="15" fontWeight="800">
+              {currentStep.readingDisplay}
+            </text>
+            <text x="210" y="162" textAnchor="middle" fill="#A7F3D0" fontSize="8.5" fontWeight="700">
+              {currentStep.readingSub}
+            </text>
+            <circle cx="210" cy="188" r="12" fill="#0F172A" stroke="#64748B" strokeWidth="1.6" />
+            <line x1="210" y1="188" x2="218" y2="179" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" />
+            <text x="210" y="206" textAnchor="middle" fill="#CBD5E1" fontSize="8">V~ AC Mode</text>
+
+            {/* Dynamic Red + Black Test Probe Leads */}
+            {currentStep.highlightProbes === 'n-pe' && (
+              <g>
+                <path d="M162,190 C90,190 282,110 282,70" fill="none" stroke="#EF4444" strokeWidth="3" />
+                <path d="M258,190 C360,190 356,110 356,70" fill="none" stroke="#94A3B8" strokeWidth="3" />
+              </g>
+            )}
+            {currentStep.highlightProbes === 'l-n' && (
+              <g>
+                <path d="M162,190 C60,190 58,110 58,70" fill="none" stroke="#EF4444" strokeWidth="3" />
+                <path d="M258,190 C320,190 282,110 282,70" fill="none" stroke="#94A3B8" strokeWidth="3" />
+              </g>
+            )}
+            {currentStep.highlightProbes === 'diff-phase' && (
+              <g>
+                <path d="M162,190 C60,190 58,110 58,70" fill="none" stroke="#EF4444" strokeWidth="3" />
+                <path d="M258,190 C190,160 130,110 130,70" fill="none" stroke="#94A3B8" strokeWidth="3" />
+              </g>
+            )}
+            {currentStep.highlightProbes === 'same-phase' && (
+              <g>
+                <path d="M162,190 C60,190 52,110 52,70" fill="none" stroke="#EF4444" strokeWidth="3" />
+                <path d="M258,190 C90,180 64,110 64,70" fill="none" stroke="#94A3B8" strokeWidth="3" />
+              </g>
+            )}
+          </svg>
+
+          <div className="rounded-lg border border-emerald-800/60 bg-emerald-950/40 p-3 text-xs text-emerald-100 leading-relaxed">
+            <strong className="text-emerald-300">نتیجہ و لوڈ بیلنس اصول:</strong> {currentStep.resultUrdu}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const ExistingWiringGuide: React.FC<ExistingWiringGuideProps> = ({
   activeTab,
   onChangeTab,
@@ -3032,6 +3775,14 @@ export const ExistingWiringGuide: React.FC<ExistingWiringGuideProps> = ({
   onToggleAudit,
   onResetAudit,
 }) => {
+  const [topology, setTopology] = useState<TopologyMode>('single');
+  const [wiringLayout, setWiringLayout] = useState<WiringArchitecture>('optimized');
+  const [calcPowerKw, setCalcPowerKw] = useState<number>(5);
+  const [cableLengthInput, setCableLengthInput] = useState<string>('');
+  const [selectedGaugeMm2, setSelectedGaugeMm2] = useState<number>(4);
+  const [earthOhmsInput, setEarthOhmsInput] = useState<string>('1.4');
+  const [groundingSystemKw, setGroundingSystemKw] = useState<number>(5);
+
   const [loadFilter, setLoadFilter] = useState<'all' | 'normal' | 'heavy'>('all');
   const [isSafetyModalOpen, setIsSafetyModalOpen] = useState(false);
   const [isolationChecks, setIsolationChecks] = useState<Record<string, boolean>>({
@@ -3055,6 +3806,19 @@ export const ExistingWiringGuide: React.FC<ExistingWiringGuideProps> = ({
     window.addEventListener('afterprint', cleanup, { once: true });
     window.print();
     setTimeout(cleanup, 1500);
+  };
+
+  const handlePrintWiringAuditReport = () => {
+    const previousTitle = document.title;
+    document.title = `SolarGuide-Wiring-Audit-Report-${calcPowerKw}kW-${topology}-phase`;
+    document.body.classList.add('print-wiring-audit');
+    const cleanup = () => {
+      document.body.classList.remove('print-wiring-audit');
+      document.title = previousTitle;
+    };
+    window.addEventListener('afterprint', cleanup, { once: true });
+    window.print();
+    setTimeout(cleanup, 1800);
   };
 
   const handleProceedToAudits = () => {
@@ -3131,7 +3895,18 @@ export const ExistingWiringGuide: React.FC<ExistingWiringGuideProps> = ({
       </div>
 
       {/* Interactive Single-Phase vs Three-Phase Wiring Topology Visualizer */}
-      <InteractiveWiringTopologySVG />
+      <InteractiveWiringTopologySVG
+        topology={topology}
+        onChangeTopology={setTopology}
+        wiringLayout={wiringLayout}
+        onChangeWiringLayout={setWiringLayout}
+        calcPowerKw={calcPowerKw}
+        onChangeCalcPowerKw={setCalcPowerKw}
+        cableLengthInput={cableLengthInput}
+        onChangeCableLengthInput={setCableLengthInput}
+        selectedGaugeMm2={selectedGaugeMm2}
+        onChangeSelectedGaugeMm2={setSelectedGaugeMm2}
+      />
 
       {/* Tab 1: Pre-Connection Wiring Audit */}
       {activeTab === 'audit' && (
@@ -3145,13 +3920,21 @@ export const ExistingWiringGuide: React.FC<ExistingWiringGuideProps> = ({
                 ہر ٹیسٹ مکمل کرنے پر چیک باکس پر ٹیپ کریں تاکہ سسٹم آن کرتے وقت کوئی بریک ڈاؤن نہ ہو
               </p>
             </div>
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <span className="text-sm font-medium tabular-nums text-slate-700 dark:text-slate-300">
                 مکمل:{' '}
                 <strong className="font-mono-tech text-emerald-700 dark:text-emerald-400">
                   {auditDoneCount}/{EXISTING_WIRING_CHECKS.length}
                 </strong>
               </span>
+              <button
+                type="button"
+                onClick={handlePrintWiringAuditReport}
+                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Save Wiring Audit to PDF</span>
+              </button>
               {auditDoneCount > 0 && (
                 <button
                   type="button"
@@ -3416,13 +4199,192 @@ export const ExistingWiringGuide: React.FC<ExistingWiringGuideProps> = ({
         </div>
       )}
 
+      {/* Sub-Panel Expansion Guide & Auxiliary DB Visual Wiring Diagram */}
+      <SubPanelExpansionGuide topology={topology} />
+
+      {/* Grounding & Lightning Protection Table (1kW-20kW) + System Grounding Audit */}
+      <GroundingAndAuditModule
+        selectedKw={groundingSystemKw}
+        onSelectKw={setGroundingSystemKw}
+        earthOhmsInput={earthOhmsInput}
+        onChangeEarthOhmsInput={setEarthOhmsInput}
+      />
+
+      {/* Phase Identification Visual Multimeter Guide */}
+      <PhaseIdentificationModule />
+
       {/* Dedicated Optimal Tilt Angle Calculator for Pakistan Cities & Latitudes */}
       <OptimalTiltAngleCalculator />
+
+      {/* #existing-wiring Component Footer with Download Audit Report & Save Wiring Audit to PDF */}
+      <footer className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 print:hidden">
+        <div className="space-y-0.5">
+          <p className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <FileText className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+            <span>وائرنگ آڈٹ اور بریکر کیلکولیشن رپورٹ (PDF ایکسپورٹ)</span>
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            موجودہ ٹوپولوجی ({topology === 'three' ? 'Three-Phase 400V' : 'Single-Phase 230V'} · {calcPowerKw}kW), چیک لسٹ ({auditDoneCount}/{EXISTING_WIRING_CHECKS.length}) اور بریکر سیٹنگز محفوظ کریں
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={handlePrintWiringAuditReport}
+            className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-900 dark:text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"
+          >
+            <Printer className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Save Wiring Audit to PDF</span>
+          </button>
+          <button
+            type="button"
+            onClick={handlePrintWiringAuditReport}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 dark:bg-amber-600 hover:bg-slate-800 dark:hover:bg-amber-500 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"
+          >
+            <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Download Audit Report</span>
+          </button>
+        </div>
+      </footer>
+
+      {/* Localized Printable Wiring Audit PDF Document (Native Print API via Portal) */}
+      <style>{`
+        @media print {
+          body.print-wiring-audit #root {
+            display: none !important;
+          }
+          body.print-wiring-audit #wiring-audit-printable {
+            display: block !important;
+            position: static !important;
+            width: 100% !important;
+            background: #ffffff !important;
+            color: #0f172a !important;
+            padding: 0 !important;
+            margin: 0 !important;
+          }
+        }
+      `}</style>
+      {(() => {
+        const reportBreaker = calculateBreakerRecommendation(calcPowerKw, topology);
+        const parsedLen = Number(cableLengthInput);
+        const hasLen = cableLengthInput.trim() !== '' && Number.isFinite(parsedLen) && parsedLen > 0;
+        const reportVdrop = hasLen
+          ? calculateVoltageDrop(calcPowerKw, parsedLen, selectedGaugeMm2, topology)
+          : null;
+        const groundSpec =
+          GROUNDING_PROTECTION_SPECS.find((g) => g.kw === groundingSystemKw) ||
+          GROUNDING_PROTECTION_SPECS[2];
+        const parsedOhms = Number(earthOhmsInput);
+        const hasOhms = earthOhmsInput.trim() !== '' && Number.isFinite(parsedOhms) && parsedOhms >= 0;
+        const groundPass = hasOhms && parsedOhms <= groundSpec.maxResistanceOhms;
+
+        const printableSheet = (
+          <div
+            id="wiring-audit-printable"
+            dir="rtl"
+            lang="ur"
+            className="hidden bg-white text-slate-900 space-y-5 text-xs leading-relaxed"
+          >
+            <div className="border-b-2 border-amber-500 pb-3 flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-extrabold text-slate-900">
+                  سولر گائیڈ — وائرنگ آڈٹ اور بریکر کیلکولیشن رپورٹ
+                </h2>
+                <p className="text-xs font-bold text-amber-700 mt-0.5">
+                  پیشکش: سولر ملٹی انرجی لنک · کاوش مہر عبدلقیوم
+                </p>
+                <p className="text-xs font-extrabold text-slate-900 mt-0.5">
+                  <span dir="ltr" className="inline-block font-mono-tech">03006243241</span>
+                </p>
+                <p className="text-[11px] text-slate-700">
+                  (اساتذہ اکرام کی راۓ و تجاویز اور رہنمائی کا منتظر) · اور کسٹمر کے لیے رابطہ کا ذریعہ
+                </p>
+              </div>
+              <div className="text-left text-[11px] font-mono-tech text-slate-600" dir="ltr">
+                <div>Date: {new Date().toLocaleDateString('en-GB')}</div>
+                <div>Audit Score: {auditDoneCount}/{EXISTING_WIRING_CHECKS.length}</div>
+              </div>
+            </div>
+
+            {/* Selected Topology & Breaker Calculations */}
+            <div className="grid grid-cols-2 gap-3 border border-slate-300 rounded-lg p-3 bg-slate-50 pdf-avoid-break">
+              <div className="space-y-0.5">
+                <p className="font-bold text-slate-900">منتخب وائرنگ ٹوپولوجی</p>
+                <p>فیز نظام: {topology === 'three' ? 'Three-Phase (400V L1/L2/L3+N)' : 'Single-Phase (230V L+N)'}</p>
+                <p>ڈیزائن آرکیٹیکچر: {wiringLayout === 'optimized' ? 'Optimized Solar-Integrated (Isolated N2)' : 'Standard Home Wiring'}</p>
+                <p>سب پینل اصول: علیحدہ N2 نیوٹرل بس بار + 6mm² PE ارتھ بس بار</p>
+                <p>آئسولیشن تصدیق: {isAuditUnlocked ? 'تصدیق شدہ (Main Breaker Off + DC Open)' : 'زیر التواء'}</p>
+              </div>
+              <div className="space-y-0.5">
+                <p className="font-bold text-slate-900">بریکر اور کیبل کیلکولیشن ({calcPowerKw}kW)</p>
+                <p dir="ltr" className="text-right font-mono-tech">
+                  Breaker: {reportBreaker.breakerRating}A {reportBreaker.breakerType} ({reportBreaker.polesLabel})
+                </p>
+                <p dir="ltr" className="text-right font-mono-tech">
+                  Current: {reportBreaker.loadAmps.toFixed(1)}A → Design: {reportBreaker.designAmps.toFixed(1)}A · RCCB: {reportBreaker.rccbLabel}
+                </p>
+                <p dir="ltr" className="text-right font-mono-tech">
+                  Recommended Cable: {reportBreaker.cableMm2} ({reportBreaker.cableAwg})
+                  {reportVdrop ? ` · V-Drop (${parsedLen}m @ ${selectedGaugeMm2}mm²): ${reportVdrop.dropPercent.toFixed(2)}%` : ''}
+                </p>
+              </div>
+            </div>
+
+            {/* System Grounding Audit Summary */}
+            <div className="border border-slate-300 rounded-lg p-3 pdf-avoid-break">
+              <p className="font-bold text-slate-900 mb-1">ارتھنگ آڈٹ خلاصہ ({groundSpec.capacityLabel})</p>
+              <p>
+                مطلوبہ راڈ گہرائی: {groundSpec.rodDepthFt} · ارتھنگ تار: {groundSpec.earthWireMm2} ({groundSpec.earthWireAwg} / {groundSpec.earthWireSwg}) ·
+                لائٹننگ راڈ تار: {groundSpec.lightningWireMm2} ({groundSpec.lightningWireAwg}) ·
+                حد مزاحمت: ≤ {groundSpec.maxResistanceOhms.toFixed(1)} Ω ·{' '}
+                <strong>
+                  ماپی گئی ریڈنگ: {hasOhms ? `${parsedOhms.toFixed(1)} Ω (${groundPass ? 'Pass' : 'Action Required'})` : 'درج نہیں'}
+                </strong>
+              </p>
+            </div>
+
+            {/* Audit Checklist Table */}
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-100">
+                  <th className="border border-slate-300 p-2 text-right">جانچ (Audit Check)</th>
+                  <th className="border border-slate-300 p-2 text-right">معیار</th>
+                  <th className="border border-slate-300 p-2 text-right">کیفیت</th>
+                </tr>
+              </thead>
+              <tbody>
+                {EXISTING_WIRING_CHECKS.map((chk) => {
+                  const done = !!checkedAudit[chk.id];
+                  return (
+                    <tr key={chk.id} className="pdf-avoid-break">
+                      <td className="border border-slate-300 p-2 font-semibold">{chk.titleUrdu}</td>
+                      <td className="border border-slate-300 p-2 font-mono-tech">{chk.passCriteria}</td>
+                      <td className="border border-slate-300 p-2 font-bold">
+                        {done ? '✓ مکمل (Passed)' : '○ زیر التواء (Pending)'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            <div className="flex justify-between pt-4 border-t border-slate-300 text-[11px] text-slate-600 pdf-avoid-break">
+              <span>ٹیکنیشن دستخط: ________________________</span>
+              <span>کسٹمر / سائٹ نام: ________________________</span>
+            </div>
+          </div>
+        );
+
+        return typeof document !== 'undefined'
+          ? createPortal(printableSheet, document.body)
+          : printableSheet;
+      })()}
 
       {/* Important Safety Precautions Modal + Printable Grid-Tie Isolation Checklist */}
       {isSafetyModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs"
+          id="isolation-modal-backdrop"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs print:static print:bg-white print:p-0 print:block"
           role="dialog"
           aria-modal="true"
           aria-labelledby="safety-precautions-modal-title"
@@ -3430,26 +4392,29 @@ export const ExistingWiringGuide: React.FC<ExistingWiringGuideProps> = ({
         >
           <style>{`
             @media print {
-              body.print-isolation-checklist * {
-                visibility: hidden !important;
+              body.print-isolation-checklist #root > div > header,
+              body.print-isolation-checklist #root > div > nav,
+              body.print-isolation-checklist #root > div > aside,
+              body.print-isolation-checklist #root > div > footer,
+              body.print-isolation-checklist #root > div > main > :not(#existing-wiring),
+              body.print-isolation-checklist #existing-wiring > :not(#isolation-modal-backdrop) {
+                display: none !important;
               }
-              body.print-isolation-checklist #isolation-checklist-printable,
-              body.print-isolation-checklist #isolation-checklist-printable * {
-                visibility: visible !important;
+              body.print-isolation-checklist #isolation-modal-card > :not(#isolation-checklist-printable) {
+                display: none !important;
               }
-              body.print-isolation-checklist #isolation-checklist-printable {
-                position: fixed !important;
-                inset: 0 !important;
-                width: 100% !important;
-                background: #ffffff !important;
-                color: #0f172a !important;
-                padding: 12mm !important;
+              body.print-isolation-checklist #isolation-modal-card {
                 border: none !important;
-                z-index: 9999 !important;
+                box-shadow: none !important;
+                max-width: none !important;
+                max-height: none !important;
+                padding: 0 !important;
+                overflow: visible !important;
               }
             }
           `}</style>
           <div
+            id="isolation-modal-card"
             className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/70 shadow-2xl p-5 sm:p-6 space-y-5"
             onClick={(e) => e.stopPropagation()}
           >

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Search,
   Sun,
@@ -9,26 +9,64 @@ import {
   ArrowDownLeft,
   MoreVertical,
   FileText,
+  Download,
+  Share2,
+  Phone,
+  MessageCircle,
+  Type,
 } from 'lucide-react';
 import { buildSearchIndex, IMAGES, SearchableItem } from './data/solarData';
 import { GuideImage } from './components/GuideImage';
 import { DepartmentWorkflow } from './components/DepartmentWorkflow';
 import { MechanicAtoZGuide } from './components/MechanicAtoZGuide';
-import { ExistingWiringGuide } from './components/ExistingWiringGuide';
-import { UstadFieldLab, UstadTab } from './components/UstadFieldLab';
-import { GuidesSection } from './components/GuidesSection';
-import { CalculatorTab, Calculators, SavedEstimate } from './components/Calculators';
+import type { UstadTab } from './components/UstadFieldLab';
+import type { CalculatorTab, SavedEstimate } from './components/Calculators';
 import { ChatMessage, ChatSupport, SmartChatWidget } from './components/ChatSupport';
-import { FeedbackEntry, NotificationSettings, ToolsHub } from './components/ToolsHub';
+import type { FeedbackEntry, NotificationSettings } from './components/ToolsHub';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import {
+  CONTACT_PHONE_DISPLAY,
+  CONTACT_TEL_HREF,
+  CONTACT_WHATSAPP_HREF,
+  CUSTOMER_CONTACT_NOTE,
+  TEACHERS_GUIDANCE_NOTE,
+  ShareAndInstallModal,
+} from './components/ShareAndInstallModal';
 import { FloatingToolbar } from './components/FloatingToolbar';
 import { BottomBar } from './components/BottomBar';
-import { FullAppPdfView } from './components/FullAppPdfView';
 import {
   HeaderBrandLockup,
   HeroPresentationCrest,
   MonogramMark,
 } from './components/BrandMonogram';
+
+const ExistingWiringGuide = React.lazy(() =>
+  import('./components/ExistingWiringGuide').then((m) => ({ default: m.ExistingWiringGuide }))
+);
+const UstadFieldLab = React.lazy(() =>
+  import('./components/UstadFieldLab').then((m) => ({ default: m.UstadFieldLab }))
+);
+const GuidesSection = React.lazy(() =>
+  import('./components/GuidesSection').then((m) => ({ default: m.GuidesSection }))
+);
+const Calculators = React.lazy(() =>
+  import('./components/Calculators').then((m) => ({ default: m.Calculators }))
+);
+const ToolsHub = React.lazy(() =>
+  import('./components/ToolsHub').then((m) => ({ default: m.ToolsHub }))
+);
+const FullAppPdfView = React.lazy(() =>
+  import('./components/FullAppPdfView').then((m) => ({ default: m.FullAppPdfView }))
+);
+
+const SectionLoader: React.FC<{ id?: string; label: string }> = ({ id, label }) => (
+  <div
+    id={id}
+    className="my-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center text-sm text-slate-500 dark:text-slate-400"
+  >
+    {label}
+  </div>
+);
 
 const STORAGE_KEYS = {
   theme: 'solarguide_v1_theme',
@@ -41,6 +79,7 @@ const STORAGE_KEYS = {
   mechanicTools: 'solarguide_v1_mechanic_tools',
   stageChecklists: 'solarguide_v1_stage_checklists',
   wiringAudit: 'solarguide_v1_wiring_audit',
+  urduFont: 'solarguide_v1_urdu_font',
 };
 
 const DEFAULT_NOTIFICATIONS: NotificationSettings = {
@@ -80,6 +119,16 @@ export default function App() {
     return false;
   });
 
+  const [urduFont, setUrduFont] = useState<'nastaliq' | 'naskh'>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.urduFont);
+      if (saved === 'naskh') return 'naskh';
+    } catch {
+      // Ignore storage access errors
+    }
+    return 'nastaliq';
+  });
+
   const [activeDeptId, setActiveDeptId] = useState<string>('dept-material');
   const [activeMechanicStepId, setActiveMechanicStepId] = useState<string>('az-a');
   const [existingWiringTab, setExistingWiringTab] = useState<'audit' | 'separation' | 'faults'>('audit');
@@ -92,6 +141,10 @@ export default function App() {
   const [isTopToolbarOpen, setIsTopToolbarOpen] = useState<boolean>(false);
   const [isSmartChatOpen, setIsSmartChatOpen] = useState<boolean>(false);
   const [isFullPdfOpen, setIsFullPdfOpen] = useState<boolean>(false);
+  const [shareModalState, setShareModalState] = useState<{
+    open: boolean;
+    tab: 'install' | 'share';
+  }>({ open: false, tab: 'install' });
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [completedMechanicSteps, setCompletedMechanicSteps] = useState<Record<string, boolean>>(() =>
     readStorage<Record<string, boolean>>(STORAGE_KEYS.mechanicSteps, {})
@@ -134,6 +187,11 @@ export default function App() {
     document.documentElement.classList.toggle('dark', isDark);
     writeStorage(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
   }, [isDark]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('urdu-naskh', urduFont === 'naskh');
+    writeStorage(STORAGE_KEYS.urduFont, urduFont);
+  }, [urduFont]);
 
   useEffect(() => {
     writeStorage(STORAGE_KEYS.estimates, JSON.stringify(savedEstimates));
@@ -331,15 +389,22 @@ export default function App() {
     setCheckedWiringAudit({});
     setChatMessages([]);
     setNotificationSettings(DEFAULT_NOTIFICATIONS);
+    try {
+      localStorage.removeItem('solarguide_v1_service_schedules');
+    } catch {
+      // Ignore storage access errors
+    }
   };
 
   if (isFullPdfOpen) {
     return (
-      <FullAppPdfView
-        isOpen={isFullPdfOpen}
-        onClose={() => setIsFullPdfOpen(false)}
-        savedEstimates={savedEstimates}
-      />
+      <Suspense fallback={<SectionLoader label="مکمل PDF کتابچہ لوڈ ہو رہا ہے..." />}>
+        <FullAppPdfView
+          isOpen={isFullPdfOpen}
+          onClose={() => setIsFullPdfOpen(false)}
+          savedEstimates={savedEstimates}
+        />
+      </Suspense>
     );
   }
 
@@ -349,7 +414,7 @@ export default function App() {
       <header
         className={`sticky top-0 ${
           isTopToolbarOpen ? 'z-50' : 'z-30'
-        } bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800`}
+        } bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-4 sm:gap-8">
           {/* Zone 1: Brand Monogram + Title Lockup */}
@@ -432,7 +497,7 @@ export default function App() {
         {isTopToolbarOpen && (
           <div
             id="top-search-toolbar"
-            className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-md"
+            className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900"
           >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 space-y-2.5">
               <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
@@ -520,6 +585,15 @@ export default function App() {
                     )}
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => setUrduFont((f) => (f === 'nastaliq' ? 'naskh' : 'nastaliq'))}
+                    className="inline-flex items-center gap-2 min-h-[42px] px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Type className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                    <span>{urduFont === 'nastaliq' ? 'فونٹ: نستعلیق' : 'فونٹ: نسخ'}</span>
+                  </button>
+
                   <a
                     href="#tools"
                     onClick={() => setIsTopToolbarOpen(false)}
@@ -541,7 +615,7 @@ export default function App() {
                     <span>مکمل PDF</span>
                   </button>
 
-                  <PWAInstallButton />
+                  <PWAInstallButton onOpenFullPdf={() => setIsFullPdfOpen(true)} />
 
                   <button
                     type="button"
@@ -594,33 +668,49 @@ export default function App() {
                 مکینکس، انسٹالرز اور صارفین کے لیے 1 کلوواٹ سے 20 کلوواٹ تک سولر سسٹم، مضبوط اور کم لاگت اسٹرکچر، تمام بیٹریوں کے چارجنگ وولٹیج، انورٹر وائرنگ اور لاگت کے حساب کا قابلِ اعتماد فیلڈ ٹول۔
               </p>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                 <a
-                  href="#mechanic-atoz"
-                  className="min-h-[48px] px-6 py-3 rounded-xl bg-slate-900 dark:bg-amber-600 text-white text-sm font-semibold inline-flex items-center gap-2 hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+                  href="#calculator"
+                  className="min-h-[48px] px-5 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
                 >
-                  <span>A to Z مکینک گائیڈ</span>
+                  <span>لاگت اور لوڈ نکالیں</span>
                   <ArrowDownLeft className="w-4 h-4" aria-hidden="true" />
                 </a>
-                <a
-                  href="#ustad-masterclass"
-                  className="min-h-[48px] px-5 py-3 rounded-xl border border-amber-500/70 text-amber-800 dark:text-amber-300 text-sm font-semibold inline-flex items-center gap-2 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors whitespace-nowrap shrink-0"
+                <button
+                  type="button"
+                  onClick={() => setShareModalState({ open: true, tab: 'install' })}
+                  className="min-h-[48px] px-5 py-3 rounded-xl bg-slate-900 dark:bg-slate-800 hover:opacity-90 text-white text-sm font-bold inline-flex items-center gap-2 transition-opacity whitespace-nowrap shrink-0"
                 >
-                  <span>استاد لیب و ایرر کوڈز</span>
+                  <Download className="w-4 h-4" aria-hidden="true" />
+                  <span>ڈاؤنلوڈ / انسٹال ایپ</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShareModalState({ open: true, tab: 'share' })}
+                  className="min-h-[48px] px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Share2 className="w-4 h-4" aria-hidden="true" />
+                  <span>ایپ شیئر کریں</span>
+                </button>
+                <a
+                  href="#mechanic-atoz"
+                  className="min-h-[48px] px-4 py-3 rounded-xl border border-amber-500/70 text-amber-800 dark:text-amber-300 text-sm font-semibold inline-flex items-center gap-2 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <span>A to Z مکینک گائیڈ</span>
                 </a>
                 <a
                   href="#systems"
-                  className="min-h-[48px] px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm font-medium inline-flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm font-medium inline-flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
                 >
                   <span>1–20 کلوواٹ چارٹ</span>
                 </a>
                 <button
                   type="button"
                   onClick={() => setIsSmartChatOpen(true)}
-                  className="min-h-[48px] px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm font-medium inline-flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 text-sm font-medium inline-flex items-center gap-2 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
                 >
                   <MessageSquare className="w-4 h-4" aria-hidden="true" />
-                  <span>سمارٹ چیٹ بوٹ سے پوچھیں</span>
+                  <span>سمارٹ بوٹ سے پوچھیں</span>
                 </button>
               </div>
             </div>
@@ -636,48 +726,58 @@ export default function App() {
             </div>
           </div>
 
-          {/* 4-Column Quick Navigation Strip below Hero */}
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden">
-            <a
-              href="#departments"
-              className="p-5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors block"
-            >
-              <p className="text-xs text-amber-700 dark:text-amber-400 font-medium mb-1">01. شعبہ وار پلان</p>
-              <p className="text-base font-bold text-slate-900 dark:text-white">شروع سے آخر تک گائیڈ</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                H-بیم، DB باکس، ارتھنگ و گرڈ فیڈنگ
-              </p>
-            </a>
-            <a
-              href="#systems"
-              className="p-5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors block"
-            >
-              <p className="text-xs text-amber-700 dark:text-amber-400 font-medium mb-1">02. سسٹم چارٹ</p>
-              <p className="text-base font-bold text-slate-900 dark:text-white">1kW تا 20kW ڈیزائن</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                پینلز، تار کا گیج، Voc اور بریکرز
-              </p>
-            </a>
-            <a
-              href="#troubleshooting"
-              className="p-5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors block"
-            >
-              <p className="text-xs text-amber-700 dark:text-amber-400 font-medium mb-1">03. فیلڈ مرمت</p>
-              <p className="text-base font-bold text-slate-900 dark:text-white">ایرر کوڈ ٹربل شوٹنگ</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                انورٹر فالٹس، ارتھ لیکیج اور حل
-              </p>
-            </a>
-            <a
-              href="#calculator"
-              className="p-5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors block"
-            >
-              <p className="text-xs text-amber-700 dark:text-amber-400 font-medium mb-1">04. تخمینہ</p>
-              <p className="text-base font-bold text-slate-900 dark:text-white">لوڈ اور لاگت کیلکولیٹر</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                آلات کا لوڈ، مارکیٹ لاگت اور بچت
-              </p>
-            </a>
+          {/* 4-Column Quick Navigation Strip below Hero (Simple Plain-Urdu Entry Points for Everyone) */}
+          <div className="mt-8 space-y-2.5">
+            <p className="text-xs font-bold text-slate-600 dark:text-slate-400">
+              ہر ایک کے لیے آسان شروعات — اپنی ضرورت کے مطابق کسی بھی باکس پر کلک کریں:
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-slate-200 dark:border-slate-800 rounded-2xl bg-white dark:bg-slate-900 divide-y sm:divide-y-0 sm:divide-x sm:divide-x-reverse divide-slate-200 dark:divide-slate-800 overflow-hidden">
+              <a
+                href="#calculator"
+                className="p-5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors block"
+              >
+                <p className="text-xs text-emerald-700 dark:text-emerald-400 font-bold mb-1">1. عام صارف کے لیے</p>
+                <p className="text-base font-bold text-slate-900 dark:text-white">گھر کا لوڈ و لاگت حساب کریں</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  پنکھے، فریج، AC چنیں اور فوری خرچ و بچت جانیں
+                </p>
+              </a>
+              <a
+                href="#systems"
+                className="p-5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors block"
+              >
+                <p className="text-xs text-amber-700 dark:text-amber-400 font-bold mb-1">2. سسٹم کا انتخاب</p>
+                <p className="text-base font-bold text-slate-900 dark:text-white">1kW تا 20kW مکمل چارٹ</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  پینلز، تار کا گیج، انورٹر، ارتھنگ اور بریکرز
+                </p>
+              </a>
+              <a
+                href="#mechanic-atoz"
+                className="p-5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors block"
+              >
+                <p className="text-xs text-sky-700 dark:text-sky-400 font-bold mb-1">3. کاریگر و الیکٹریشن</p>
+                <p className="text-base font-bold text-slate-900 dark:text-white">A–Z انسٹالیشن و وائرنگ</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  پرانی وائرنگ، ایرر کوڈز، اسٹرکچر و مرمت حل
+                </p>
+              </a>
+              <button
+                type="button"
+                onClick={() => setShareModalState({ open: true, tab: 'install' })}
+                className="p-5 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors block text-right w-full"
+              >
+                <p className="text-xs text-amber-700 dark:text-amber-400 font-bold mb-1">
+                  4. ڈاؤنلوڈ، شیئر اور رابطہ
+                </p>
+                <p className="text-base font-bold text-slate-900 dark:text-white">
+                  موبائل محفوظ کریں · <span dir="ltr" className="font-mono-tech">{CONTACT_PHONE_DISPLAY}</span>
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  آف لائن ایپ انسٹال، PDF کتابچہ، واٹس ایپ شیئر یا کال
+                </p>
+              </button>
+            </div>
           </div>
         </section>
 
@@ -718,85 +818,129 @@ export default function App() {
         />
 
         {/* Connecting Solar with Existing House Wiring, Load Separation & Fault Fixes */}
-        <ExistingWiringGuide
-          activeTab={existingWiringTab}
-          onChangeTab={setExistingWiringTab}
-          checkedAudit={checkedWiringAudit}
-          onToggleAudit={(id) =>
-            setCheckedWiringAudit((prev) => ({ ...prev, [id]: !prev[id] }))
-          }
-          onResetAudit={() => setCheckedWiringAudit({})}
-        />
+        <Suspense fallback={<SectionLoader id="existing-wiring" label="پرانی وائرنگ گائیڈ لوڈ ہو رہی ہے..." />}>
+          <ExistingWiringGuide
+            activeTab={existingWiringTab}
+            onChangeTab={setExistingWiringTab}
+            checkedAudit={checkedWiringAudit}
+            onToggleAudit={(id) =>
+              setCheckedWiringAudit((prev) => ({ ...prev, [id]: !prev[id] }))
+            }
+            onResetAudit={() => setCheckedWiringAudit({})}
+          />
+        </Suspense>
 
         {/* Master Electrician, Mechanic & Fabricator Engineering Lab */}
-        <UstadFieldLab activeTab={ustadTab} onChangeTab={setUstadTab} />
+        <Suspense fallback={<SectionLoader id="ustad-masterclass" label="استاد لیب لوڈ ہو رہی ہے..." />}>
+          <UstadFieldLab activeTab={ustadTab} onChangeTab={setUstadTab} />
+        </Suspense>
 
         {/* Main Technical Guides */}
-        <GuidesSection
-          activeTierId={activeTierId}
-          onSelectTierId={setActiveTierId}
-          onSendKwToCalculator={handleSendKwToCalculator}
-          completedMaintenance={completedMaintenance}
-          onToggleMaintenance={handleToggleMaintenance}
-          selectedPanelPresetId={selectedPanelPresetId}
-          onSelectPanelPresetId={setSelectedPanelPresetId}
-          onTestPanelInCalculator={handleTestPanelInCalculator}
-        />
+        <Suspense fallback={<SectionLoader id="systems" label="1 تا 20 کلوواٹ گائیڈ لوڈ ہو رہی ہے..." />}>
+          <GuidesSection
+            activeTierId={activeTierId}
+            onSelectTierId={setActiveTierId}
+            onSendKwToCalculator={handleSendKwToCalculator}
+            completedMaintenance={completedMaintenance}
+            onToggleMaintenance={handleToggleMaintenance}
+            selectedPanelPresetId={selectedPanelPresetId}
+            onSelectPanelPresetId={setSelectedPanelPresetId}
+            onTestPanelInCalculator={handleTestPanelInCalculator}
+          />
+        </Suspense>
 
         {/* Interactive Load & Cost Calculators */}
-        <Calculators
-          selectedKw={selectedKw}
-          onSelectKw={setSelectedKw}
-          savedEstimates={savedEstimates}
-          onSaveEstimate={(est) => setSavedEstimates((prev) => [est, ...prev])}
-          onDeleteEstimate={(id) =>
-            setSavedEstimates((prev) => prev.filter((item) => item.id !== id))
-          }
-          activeTab={calculatorTab}
-          onChangeTab={setCalculatorTab}
-          selectedPanelPresetId={selectedPanelPresetId}
-          onSelectPanelPresetId={setSelectedPanelPresetId}
-        />
+        <Suspense fallback={<SectionLoader id="calculator" label="سولر کیلکولیٹر لوڈ ہو رہا ہے..." />}>
+          <Calculators
+            selectedKw={selectedKw}
+            onSelectKw={setSelectedKw}
+            savedEstimates={savedEstimates}
+            onSaveEstimate={(est) => setSavedEstimates((prev) => [est, ...prev])}
+            onDeleteEstimate={(id) =>
+              setSavedEstimates((prev) => prev.filter((item) => item.id !== id))
+            }
+            activeTab={calculatorTab}
+            onChangeTab={setCalculatorTab}
+            selectedPanelPresetId={selectedPanelPresetId}
+            onSelectPanelPresetId={setSelectedPanelPresetId}
+          />
+        </Suspense>
 
         {/* AI Solar Engineer Chat Support */}
         <ChatSupport messages={chatMessages} onUpdateMessages={setChatMessages} />
 
         {/* Push Notifications, Data Backup & User Feedback */}
-        <ToolsHub
-          notificationSettings={notificationSettings}
-          onUpdateNotificationSettings={setNotificationSettings}
-          completedMaintenance={completedMaintenance}
-          feedbackList={feedbackList}
-          onAddFeedback={(entry) => setFeedbackList((prev) => [entry, ...prev])}
-          onExportBackup={handleExportBackup}
-          onImportBackup={handleImportBackup}
-          onResetAllData={handleResetAllData}
-          onOpenFullPdf={() => setIsFullPdfOpen(true)}
-        />
+        <Suspense fallback={<SectionLoader id="tools" label="بیک اپ و ٹولز لوڈ ہو رہے ہیں..." />}>
+          <ToolsHub
+            notificationSettings={notificationSettings}
+            onUpdateNotificationSettings={setNotificationSettings}
+            completedMaintenance={completedMaintenance}
+            feedbackList={feedbackList}
+            onAddFeedback={(entry) => setFeedbackList((prev) => [entry, ...prev])}
+            onExportBackup={handleExportBackup}
+            onImportBackup={handleImportBackup}
+            onResetAllData={handleResetAllData}
+            onOpenFullPdf={() => setIsFullPdfOpen(true)}
+            onOpenInstallModal={(tab) => setShareModalState({ open: true, tab })}
+          />
+        </Suspense>
 
         {/* Clean Editorial Footer */}
-        <footer className="py-8 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-          <div className="flex items-center gap-2.5">
-            <MonogramMark size="sm" />
-            <div>
+        <footer className="py-8 border-t border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-start gap-2.5">
+            <MonogramMark size="sm" className="mt-0.5" />
+            <div className="space-y-0.5">
               <p className="font-bold text-slate-900 dark:text-slate-100">
-                سولر گائیڈ — پیشکش: سولر ملٹی انرجی لنک
+                سولر گائیڈ — پیشکش: سولر ملٹی انرجی لنک · کاوش مہر عبدلقیوم
+              </p>
+              <p className="text-xs font-extrabold text-amber-700 dark:text-amber-400">
+                <a
+                  href={CONTACT_TEL_HREF}
+                  dir="ltr"
+                  className="font-mono-tech hover:underline"
+                >
+                  {CONTACT_PHONE_DISPLAY}
+                </a>
+              </p>
+              <p className="text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                {TEACHERS_GUIDANCE_NOTE}
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                1 تا 20 کلوواٹ انسٹالیشن، ڈیزائن اور ٹربل شوٹنگ فیلڈ گائیڈ
+                {CUSTOMER_CONTACT_NOTE} · 1 تا 20 کلوواٹ انسٹالیشن، ڈیزائن اور ٹربل شوٹنگ فیلڈ گائیڈ
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-4">
-            <a href="#systems" className="hover:text-slate-900 dark:hover:text-white">
-              سسٹمز
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <a
+              href={CONTACT_TEL_HREF}
+              className="min-h-[34px] px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span dir="ltr" className="font-mono-tech">{CONTACT_PHONE_DISPLAY}</span>
             </a>
-            <a href="#calculator" className="hover:text-slate-900 dark:hover:text-white">
-              کیلکولیٹر
+            <a
+              href={CONTACT_WHATSAPP_HREF}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[34px] px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <MessageCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>واٹس ایپ</span>
             </a>
-            <a href="#support" className="hover:text-slate-900 dark:hover:text-white">
-              چیٹ سپورٹ
-            </a>
+            <button
+              type="button"
+              onClick={() => setShareModalState({ open: true, tab: 'install' })}
+              className="font-semibold text-slate-700 dark:text-slate-200 hover:underline"
+            >
+              ڈاؤنلوڈ ایپ
+            </button>
+            <button
+              type="button"
+              onClick={() => setShareModalState({ open: true, tab: 'share' })}
+              className="font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+            >
+              شیئر کریں
+            </button>
             <button
               type="button"
               onClick={() => setIsFullPdfOpen(true)}
@@ -804,6 +948,9 @@ export default function App() {
             >
               مکمل PDF
             </button>
+            <a href="#calculator" className="hover:text-slate-900 dark:hover:text-white">
+              کیلکولیٹر
+            </a>
             <a href="#feedback" className="hover:text-slate-900 dark:hover:text-white">
               فیڈبیک
             </a>
@@ -822,6 +969,7 @@ export default function App() {
         onFocusSearch={openTopSearchToolbar}
         onOpenSmartChat={() => setIsSmartChatOpen(true)}
         onOpenFullPdf={() => setIsFullPdfOpen(true)}
+        onOpenShareModal={(tab) => setShareModalState({ open: true, tab })}
       />
 
       {/* Floating Smart Solar Chatbot Widget */}
@@ -836,6 +984,14 @@ export default function App() {
       <BottomBar
         isSmartChatOpen={isSmartChatOpen}
         onOpenSmartChat={() => setIsSmartChatOpen((prev) => !prev)}
+      />
+
+      {/* Universal Install / Download / Share / Contact Modal */}
+      <ShareAndInstallModal
+        isOpen={shareModalState.open}
+        initialTab={shareModalState.tab}
+        onClose={() => setShareModalState((prev) => ({ ...prev, open: false }))}
+        onOpenFullPdf={() => setIsFullPdfOpen(true)}
       />
 
       <OfflineIndicator />

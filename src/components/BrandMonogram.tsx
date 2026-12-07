@@ -1,4 +1,12 @@
 import React from 'react';
+import { Phone, MessageCircle } from 'lucide-react';
+import {
+  CONTACT_PHONE_DISPLAY,
+  CONTACT_TEL_HREF,
+  CONTACT_WHATSAPP_HREF,
+  CUSTOMER_CONTACT_NOTE,
+  TEACHERS_GUIDANCE_NOTE,
+} from './ShareAndInstallModal';
 
 interface MonogramMarkProps {
   className?: string;
@@ -137,6 +145,9 @@ export const HeaderBrandLockup: React.FC = () => {
         </span>
         <span className="block text-[10px] sm:text-[11px] font-semibold text-amber-700 dark:text-amber-400 whitespace-nowrap">
           پیشکش: سولر ملٹی انرجی لنک
+          <span className="hidden md:inline text-slate-600 dark:text-slate-300 font-medium">
+            {' '}· کاوش مہر عبدلقیوم
+          </span>
         </span>
       </div>
     </a>
@@ -145,9 +156,9 @@ export const HeaderBrandLockup: React.FC = () => {
 
 export const HeroPresentationCrest: React.FC = () => {
   return (
-    <div className="mb-5 rounded-2xl bg-gradient-to-l from-slate-950 via-slate-900 to-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border border-amber-500/40 shadow-lg p-3.5 sm:p-4 text-white">
-      <div className="flex items-center gap-3.5 sm:gap-4">
-        <MonogramMark size="lg" className="drop-shadow-[0_4px_14px_rgba(245,158,11,0.35)]" />
+    <div className="mb-5 rounded-2xl bg-gradient-to-l from-slate-950 via-slate-900 to-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 border border-amber-500/40 shadow-lg p-3.5 sm:p-4 text-white space-y-3">
+      <div className="flex items-start gap-3.5 sm:gap-4">
+        <MonogramMark size="lg" className="drop-shadow-[0_4px_14px_rgba(245,158,11,0.35)] mt-0.5" />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
             <span className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
@@ -160,11 +171,48 @@ export const HeroPresentationCrest: React.FC = () => {
           <p className="text-sm sm:text-base font-bold text-amber-400">
             پیشکش: سولر ملٹی انرجی لنک
           </p>
-          <p className="text-[11px] sm:text-xs text-slate-300">
-            سولر پاور · بیٹری اسٹوریج · گرڈ لنک · مکمل انسٹالیشن و ٹربل شوٹنگ
+          <p className="text-xs sm:text-sm font-semibold text-amber-200/95">
+            کاوش مہر عبدلقیوم
           </p>
+          <p className="text-sm font-extrabold text-white">
+            <a href={CONTACT_TEL_HREF} dir="ltr" className="inline-block font-mono-tech hover:text-amber-300 transition-colors">
+              {CONTACT_PHONE_DISPLAY}
+            </a>
+          </p>
+          <p className="text-[11px] sm:text-xs font-medium text-amber-100/95 leading-relaxed">
+            {TEACHERS_GUIDANCE_NOTE}
+          </p>
+          <p className="text-[11px] sm:text-xs text-slate-300">
+            {CUSTOMER_CONTACT_NOTE} · سولر پاور · بیٹری اسٹوریج · گرڈ لنک
+          </p>
+        </div>
+      </div>
+
+      {/* Direct Helpline & WhatsApp Strip */}
+      <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-slate-300 font-medium">
+          {CUSTOMER_CONTACT_NOTE}:
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={CONTACT_TEL_HREF}
+            className="min-h-[34px] px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span dir="ltr" className="font-mono-tech">{CONTACT_PHONE_DISPLAY}</span>
+          </a>
+          <a
+            href={CONTACT_WHATSAPP_HREF}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[34px] px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold inline-flex items-center gap-1.5 transition-colors"
+          >
+            <MessageCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>واٹس ایپ رابطہ</span>
+          </a>
         </div>
       </div>
     </div>
   );
 };
+

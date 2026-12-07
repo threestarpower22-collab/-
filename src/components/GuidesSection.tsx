@@ -11,6 +11,9 @@ import {
   CheckSquare,
   Square,
   ArrowUpLeft,
+  BellPlus,
+  CalendarClock,
+  Trash2,
 } from 'lucide-react';
 import {
   IMAGES,
@@ -54,6 +57,36 @@ export const GuidesSection: React.FC<GuidesSectionProps> = ({
   const [selectedInverterId, setSelectedInverterId] = useState(INVERTER_GUIDES[1].id);
   const [faultFilter, setFaultFilter] = useState<'all' | 'inverter' | 'battery' | 'panels' | 'wiring'>('all');
   const [internalPanelPresetId, setInternalPanelPresetId] = useState<string>('p585');
+  const [serviceTaskType, setServiceTaskType] = useState<'panels' | 'battery' | 'both'>('panels');
+  const [serviceStatusMsg, setServiceStatusMsg] = useState<string | null>(null);
+  const [serviceLogs, setServiceLogs] = useState<
+    Array<{
+      id: string;
+      kw: number;
+      taskType: 'panels' | 'battery' | 'both';
+      taskLabelUrdu: string;
+      intervalDays: number;
+      nextDate: string;
+      createdAt: string;
+      notified: boolean;
+    }>
+  >(() => {
+    try {
+      const raw = localStorage.getItem('solarguide_v1_service_schedules');
+      return raw ? (JSON.parse(raw) as Array<{
+        id: string;
+        kw: number;
+        taskType: 'panels' | 'battery' | 'both';
+        taskLabelUrdu: string;
+        intervalDays: number;
+        nextDate: string;
+        createdAt: string;
+        notified: boolean;
+      }>) : [];
+    } catch {
+      return [];
+    }
+  });
 
   const currentPanelPresetId = selectedPanelPresetId ?? internalPanelPresetId;
   const setCurrentPanelPresetId = (id: string) => {
@@ -79,6 +112,96 @@ export const GuidesSection: React.FC<GuidesSectionProps> = ({
     faultFilter === 'all'
       ? TROUBLESHOOTING_ITEMS
       : TROUBLESHOOTING_ITEMS.filter((f) => f.category === faultFilter);
+
+  const getRecommendedServiceDays = (kw: number, task: 'panels' | 'battery' | 'both') => {
+    if (task === 'battery') {
+      return kw >= 10 ? 21 : kw >= 5 ? 25 : 30;
+    }
+    if (task === 'both') {
+      return kw >= 10 ? 10 : 15;
+    }
+    return kw >= 10 ? 10 : kw >= 5 ? 14 : 18;
+  };
+
+  const persistServiceLogs = (
+    nextLogs: typeof serviceLogs
+  ) => {
+    setServiceLogs(nextLogs);
+    try {
+      localStorage.setItem('solarguide_v1_service_schedules', JSON.stringify(nextLogs));
+    } catch {
+      // Ignore storage restrictions safely
+    }
+  };
+
+  const handleScheduleNextService = async () => {
+    const kw = activeTier.kw;
+    const intervalDays = getRecommendedServiceDays(kw, serviceTaskType);
+    const formatLocalYmd = (d: Date) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+    const nowDate = new Date();
+    const nextDateObj = new Date(nowDate);
+    nextDateObj.setDate(nextDateObj.getDate() + intervalDays);
+    const nextDate = formatLocalYmd(nextDateObj);
+    const createdAt = formatLocalYmd(nowDate);
+
+    const taskLabelUrdu =
+      serviceTaskType === 'panels'
+        ? 'سولر پینلز کی دھلائی و صفائی'
+        : serviceTaskType === 'battery'
+          ? 'بیٹری ڈسٹلڈ واٹر و ٹرمینل چیک'
+          : 'پینلز صفائی + بیٹری پانی چیک';
+
+    let notified = false;
+    try {
+      if (typeof window !== 'undefined' && 'Notification' in window) {
+        let perm = Notification.permission;
+        if (perm === 'default') {
+          perm = await Notification.requestPermission();
+        }
+        if (perm === 'granted') {
+          const title = `SolarGuide (${kw}kW): اگلی سروس یاددہانی`;
+          const body = `${taskLabelUrdu} — تجویز کردہ تاریخ: ${nextDate} (${intervalDays} دن بعد)`;
+          if ('serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg?.showNotification) {
+              await reg.showNotification(title, { body, icon: '/pwa-192x192.png' });
+              notified = true;
+            }
+          }
+          if (!notified) {
+            new Notification(title, { body, icon: '/pwa-192x192.png' });
+            notified = true;
+          }
+        }
+      }
+    } catch {
+      notified = false;
+    }
+
+    const newEntry = {
+      id: `svc-${Date.now()}`,
+      kw,
+      taskType: serviceTaskType,
+      taskLabelUrdu,
+      intervalDays,
+      nextDate,
+      createdAt,
+      notified,
+    };
+
+    const nextLogs = [newEntry, ...serviceLogs].slice(0, 8);
+    persistServiceLogs(nextLogs);
+    setServiceStatusMsg(
+      notified
+        ? `${kw}kW سسٹم کے لیے سروس شیڈول (${nextDate}) محفوظ ہو گیا اور براؤزر نوٹیفکیشن بھیج دیا گیا۔`
+        : `${kw}kW سسٹم کے لیے سروس لاگ (${nextDate}) آف لائن لوکل اسٹوریج میں محفوظ کر لیا گیا ہے۔`
+    );
+  };
 
   return (
     <div className="space-y-16">
@@ -968,6 +1091,97 @@ export const GuidesSection: React.FC<GuidesSectionProps> = ({
                   </div>
                 );
               })}
+            </div>
+
+            {/* Schedule Next Service Card (Synced with Selected 1kW-20kW System Size) */}
+            <div className="mt-5 pt-5 border-t border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <CalendarClock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+                    <span>اگلی سروس کا شیڈول بنائیں ({activeTier.kw}kW منتخب سسٹم)</span>
+                  </h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    منتخب 1kW–20kW سسٹم سائز کے مطابق پینل صفائی یا بیٹری پانی کی یاددہانی نوٹیفکیشن اور لوکل لاگ میں محفوظ کریں
+                  </p>
+                </div>
+                <span className="text-xs font-mono-tech font-bold text-amber-700 dark:text-amber-400 shrink-0" dir="ltr">
+                  {activeTier.kw}kW · Every {getRecommendedServiceDays(activeTier.kw, serviceTaskType)}d
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="سروس کی قسم منتخب کریں">
+                  {([
+                    { id: 'panels', label: 'پینلز کی صفائی' },
+                    { id: 'battery', label: 'بیٹری پانی چیک' },
+                    { id: 'both', label: 'دونوں کام' },
+                  ] as const).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setServiceTaskType(opt.id)}
+                      className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 ${
+                        serviceTaskType === opt.id
+                          ? 'bg-slate-900 dark:bg-amber-600 text-white border-slate-900 dark:border-amber-500'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-500'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleScheduleNextService()}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <BellPlus className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Schedule Next Service</span>
+                </button>
+              </div>
+
+              {serviceStatusMsg && (
+                <p
+                  role="status"
+                  className="text-xs font-medium text-emerald-700 dark:text-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/60 rounded-lg px-3 py-2"
+                >
+                  {serviceStatusMsg}
+                </p>
+              )}
+
+              {serviceLogs.length > 0 && (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 divide-y divide-slate-200 dark:divide-slate-800">
+                  {serviceLogs.slice(0, 4).map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="px-3 py-2.5 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                          <span dir="ltr" className="font-mono-tech text-amber-700 dark:text-amber-400">
+                            {entry.kw}kW
+                          </span>{' '}
+                          · {entry.taskLabelUrdu}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                          اگلی تاریخ: <strong className="font-mono-tech text-slate-700 dark:text-slate-200">{entry.nextDate}</strong> ({entry.intervalDays} دن بعد) ·{' '}
+                          {entry.notified ? 'براؤزر الرٹ فعال' : 'لوکل لاگ محفوظ'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => persistServiceLogs(serviceLogs.filter((l) => l.id !== entry.id))}
+                        aria-label="شیڈول لاگ حذف کریں"
+                        className="min-h-[36px] min-w-[36px] rounded-lg text-slate-400 hover:text-red-600 flex items-center justify-center shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

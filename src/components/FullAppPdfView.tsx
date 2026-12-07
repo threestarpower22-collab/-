@@ -7,6 +7,7 @@ import {
   EXISTING_WIRING_CHECKS,
   EXISTING_WIRING_FAULTS,
   FIELD_TESTING_PROCEDURES,
+  GROUNDING_PROTECTION_SPECS,
   INVERTER_GUIDES,
   INVERTER_PROGRAM_CODES,
   LOAD_SEPARATION_ITEMS,
@@ -53,10 +54,13 @@ export const FullAppPdfView: React.FC<FullAppPdfViewProps> = ({
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سولر گائیڈ — پیشکش: سولر ملٹی انرجی لنک (مکمل کتابچہ)</title>
+  <title>سولر گائیڈ — پیشکش: سولر ملٹی انرجی لنک · کاوش مہر عبدلقیوم (03006243241)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     @page { size: A4; margin: 12mm; }
-    body { font-family: 'Noto Sans Arabic', system-ui, -apple-system, sans-serif; background: #fff; color: #0f172a; line-height: 1.65; margin: 0; padding: 20px; }
+    body { font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif; background: #fff; color: #0f172a; line-height: 1.9; margin: 0; padding: 20px; }
     h1, h2, h3, h4 { margin: 0 0 8px; color: #0f172a; }
     table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12px; }
     th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; vertical-align: top; }
@@ -146,6 +150,15 @@ export const FullAppPdfView: React.FC<FullAppPdfViewProps> = ({
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-white">سولر گائیڈ</h1>
                 <p className="text-base font-bold text-amber-400 mt-0.5">
                   پیشکش: سولر ملٹی انرجی لنک
+                </p>
+                <p className="text-xs sm:text-sm font-semibold text-amber-200 mt-0.5">
+                  کاوش مہر عبدلقیوم
+                </p>
+                <p className="text-xs sm:text-sm font-extrabold text-white mt-0.5">
+                  <span dir="ltr" className="inline-block font-mono-tech">03006243241</span>
+                </p>
+                <p className="text-[11px] text-amber-100 mt-0.5">
+                  (اساتذہ اکرام کی راۓ و تجاویز اور رہنمائی کا منتظر) · اور کسٹمر کے لیے رابطہ کا ذریعہ
                 </p>
                 <p className="text-xs text-slate-300 mt-1">
                   1 تا 20 کلوواٹ انسٹالیشن، مکس اسٹرکچر، پرانی وائرنگ، ایرر کوڈز و ٹربل شوٹنگ مکمل فیلڈ کتابچہ
@@ -325,6 +338,32 @@ export const FullAppPdfView: React.FC<FullAppPdfViewProps> = ({
                   </ol>
                 </div>
               ))}
+            </div>
+
+            <div className="pdf-avoid-break">
+              <h3 className="text-base font-bold mb-2">Grounding &amp; Lightning Protection (1kW–20kW ارتھنگ راڈ و گیج)</h3>
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-100">
+                    <th className="border border-slate-300 p-1.5 text-right">سسٹم</th>
+                    <th className="border border-slate-300 p-1.5 text-right">راڈ گہرائی</th>
+                    <th className="border border-slate-300 p-1.5 text-right">ارتھ پِٹ تار</th>
+                    <th className="border border-slate-300 p-1.5 text-right">لائٹننگ تار</th>
+                    <th className="border border-slate-300 p-1.5 text-right">حد مزاحمت</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {GROUNDING_PROTECTION_SPECS.map((g) => (
+                    <tr key={g.id}>
+                      <td className="border border-slate-300 p-1.5 font-mono-tech font-bold">{g.capacityLabel}</td>
+                      <td className="border border-slate-300 p-1.5">{g.rodDepthFt}</td>
+                      <td className="border border-slate-300 p-1.5 font-mono-tech" dir="ltr">{g.earthWireMm2} ({g.earthWireAwg})</td>
+                      <td className="border border-slate-300 p-1.5 font-mono-tech" dir="ltr">{g.lightningWireMm2} ({g.lightningWireAwg})</td>
+                      <td className="border border-slate-300 p-1.5 font-mono-tech" dir="ltr">≤ {g.maxResistanceOhms.toFixed(1)} Ω</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </section>
 

@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "سولر رہنما — SolarGuide Pro",
+  "short_name": "SolarGuide",
+  "description": "1 سے 20 کلوواٹ سولر انسٹالیشن، اسٹرکچر ڈیزائن، بیٹری، انورٹر، ٹربل شوٹنگ اور لاگت کیلکولیٹر کی مکمل اردو رہنمائی",
+  "theme_color": "#0F172A",
+  "background_color": "#F8FAFC",
+  "display": "standalone",
+  "start_url": "/",
+  "scope": "/",
+  "dir": "rtl",
+  "lang": "ur",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

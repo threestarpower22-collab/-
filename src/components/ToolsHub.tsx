@@ -9,8 +9,26 @@ import {
   AlertCircle,
   Trash2,
   FileText,
+  Share2,
+  Copy,
+  Check,
+  Phone,
+  MessageCircle,
 } from 'lucide-react';
 import { MAINTENANCE_TASKS } from '../data/solarData';
+import {
+  BRAND_CREDIT_LINE,
+  CONTACT_PHONE_DISPLAY,
+  CONTACT_TEL_HREF,
+  CONTACT_WHATSAPP_HREF,
+  CUSTOMER_CONTACT_NOTE,
+  TEACHERS_GUIDANCE_NOTE,
+  copyAppLinkToClipboard,
+  getSavedPublicAppUrl,
+  getWhatsAppShareHref,
+  isPrivatePreviewHost,
+  triggerNativeAppShare,
+} from './ShareAndInstallModal';
 
 export interface FeedbackEntry {
   id: string;
@@ -37,6 +55,7 @@ interface ToolsHubProps {
   onImportBackup: (file: File) => Promise<void>;
   onResetAllData: () => void;
   onOpenFullPdf?: () => void;
+  onOpenInstallModal?: (tab: 'install' | 'share') => void;
 }
 
 export const ToolsHub: React.FC<ToolsHubProps> = ({
@@ -49,14 +68,41 @@ export const ToolsHub: React.FC<ToolsHubProps> = ({
   onImportBackup,
   onResetAllData,
   onOpenFullPdf,
+  onOpenInstallModal,
 }) => {
   const [notifStatusMsg, setNotifStatusMsg] = useState<string | null>(null);
   const [backupMsg, setBackupMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [rating, setRating] = useState(5);
   const [category, setCategory] = useState('1 تا 20 کلوواٹ گائیڈ');
   const [comment, setComment] = useState('');
   const [feedbackSentMsg, setFeedbackSentMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleQuickCopyLink = async () => {
+    const ok = await copyAppLinkToClipboard();
+    if (ok) {
+      setLinkCopied(true);
+      setShareNote('ایپ کا لنک کاپی ہو گیا! اب واٹس ایپ یا میسج میں پیسٹ کریں۔');
+      setTimeout(() => {
+        setLinkCopied(false);
+        setShareNote(null);
+      }, 3500);
+    }
+  };
+
+  const handleQuickShare = async () => {
+    const res = await triggerNativeAppShare();
+    if (res === 'copied') {
+      setLinkCopied(true);
+      setShareNote('لنک کاپی ہو گیا ہے — کسی بھی دوست یا گروپ میں بھیجیں۔');
+      setTimeout(() => {
+        setLinkCopied(false);
+        setShareNote(null);
+      }, 3500);
+    }
+  };
 
   const permissionState = (() => {
     try {
@@ -100,36 +146,40 @@ export const ToolsHub: React.FC<ToolsHubProps> = ({
   }, [completedMaintenance]);
 
   const triggerBrowserNotification = async (title: string, body: string) => {
-    if (!('Notification' in window)) {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
       setNotifStatusMsg('آپ کا براؤزر پش نوٹیفکیشن سپورٹ نہیں کرتا۔');
       return;
     }
 
-    let perm = Notification.permission;
-    if (perm === 'default') {
-      perm = await Notification.requestPermission();
-    }
+    try {
+      let perm = Notification.permission;
+      if (perm === 'default') {
+        perm = await Notification.requestPermission();
+      }
 
-    if (perm !== 'granted') {
-      setNotifStatusMsg('نوٹیفکیشن کی اجازت مسترد کر دی گئی ہے۔ براؤزر سیٹنگز سے اجازت دیں۔');
-      return;
-    }
-
-    if ('serviceWorker' in navigator) {
-      const reg = await navigator.serviceWorker.getRegistration();
-      if (reg && reg.showNotification) {
-        await reg.showNotification(title, {
-          body,
-          icon: '/pwa-192x192.png',
-          badge: '/pwa-192x192.png',
-        });
-        setNotifStatusMsg('نوٹیفکیشن کامیابی سے بھیج دیا گیا ہے۔');
+      if (perm !== 'granted') {
+        setNotifStatusMsg('نوٹیفکیشن کی اجازت مسترد کر دی گئی ہے۔ براؤزر سیٹنگز سے اجازت دیں۔');
         return;
       }
-    }
 
-    new Notification(title, { body, icon: '/pwa-192x192.png' });
-    setNotifStatusMsg('نوٹیفکیشن کامیابی سے بھیج دیا گیا ہے۔');
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          await reg.showNotification(title, {
+            body,
+            icon: '/pwa-192x192.png',
+            badge: '/pwa-192x192.png',
+          });
+          setNotifStatusMsg('نوٹیفکیشن کامیابی سے بھیج دیا گیا ہے۔');
+          return;
+        }
+      }
+
+      new Notification(title, { body, icon: '/pwa-192x192.png' });
+      setNotifStatusMsg('نوٹیفکیشن کامیابی سے بھیج دیا گیا ہے۔');
+    } catch {
+      setNotifStatusMsg('اس براؤزر/پری ویو ماحول میں براؤزر الرٹ محدود ہے — آف لائن شیڈول ریکارڈ کام کر رہا ہے۔');
+    }
   };
 
   useEffect(() => {
@@ -168,19 +218,23 @@ export const ToolsHub: React.FC<ToolsHubProps> = ({
   }, [notificationSettings, permissionState, dueStatusByTask]);
 
   const handleEnableNotifications = async () => {
-    if (!('Notification' in window)) {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
       setNotifStatusMsg('اس ڈیوائس پر پش نوٹیفکیشن دستیاب نہیں۔');
       return;
     }
-    const perm = await Notification.requestPermission();
-    if (perm === 'granted') {
-      onUpdateNotificationSettings({ ...notificationSettings, enabled: true });
-      await triggerBrowserNotification(
-        'سولر رہنما یاددہانی فعال ہو گئی',
-        'اب آپ کو پینل صفائی اور بیٹری چیک اپ کی بروقت اطلاع ملے گی۔'
-      );
-    } else {
-      setNotifStatusMsg('براہ کرم براؤزر سے نوٹیفکیشن کی اجازت دیں۔');
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        onUpdateNotificationSettings({ ...notificationSettings, enabled: true });
+        await triggerBrowserNotification(
+          'سولر رہنما یاددہانی فعال ہو گئی',
+          'اب آپ کو پینل صفائی اور بیٹری چیک اپ کی بروقت اطلاع ملے گی۔'
+        );
+      } else {
+        setNotifStatusMsg('براہ کرم براؤزر سے نوٹیفکیشن کی اجازت دیں۔');
+      }
+    } catch {
+      setNotifStatusMsg('براؤزر نوٹیفکیشن کی درخواست اس ماحول میں دستیاب نہیں۔');
     }
   };
 
@@ -227,11 +281,134 @@ export const ToolsHub: React.FC<ToolsHubProps> = ({
     <section id="tools" className="scroll-mt-20 py-12 border-t border-slate-200 dark:border-slate-800 space-y-10">
       <div>
         <p className="text-xs font-medium text-amber-700 dark:text-amber-400 mb-1.5">
-          آف لائن انتظام · یاددہانیاں، بیک اپ اور رائے
+          آف لائن انتظام · ڈاؤنلوڈ، شیئر، رابطہ، یاددہانیاں اور بیک اپ
         </p>
         <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100">
-          پش نوٹیفکیشنز، ڈیٹا بیک اپ اور صارف فیڈبیک
+          ایپ ڈاؤنلوڈ، شیئر، رابطہ (03006243241) اور ٹولز
         </h2>
+      </div>
+
+      {/* Easy Download, Share & Direct Contact Card */}
+      <div className="rounded-2xl border border-amber-300/70 dark:border-amber-800/70 bg-gradient-to-l from-amber-50 via-white to-emerald-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/20 p-5 sm:p-6 space-y-5 shadow-xs">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div className="lg:col-span-7 space-y-3">
+            <div>
+              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                اس ایپ کو فون میں ڈاؤنلوڈ کریں یا دوسروں کو شیئر کریں
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                بغیر انٹرنیٹ چلانے کے لیے اپنے موبائل کی ہوم اسکرین پر محفوظ کریں، مکمل PDF کتابچہ ڈاؤنلوڈ کریں، یا ایک کلک سے واٹس ایپ پر بھیجیں۔
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {onOpenInstallModal && (
+                <button
+                  type="button"
+                  onClick={() => onOpenInstallModal('install')}
+                  className="min-h-[44px] px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"
+                >
+                  <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>فون میں انسٹال گائیڈ</span>
+                </button>
+              )}
+
+              {onOpenFullPdf && (
+                <button
+                  type="button"
+                  onClick={onOpenFullPdf}
+                  className="min-h-[44px] px-4 rounded-xl bg-slate-900 dark:bg-slate-800 hover:opacity-90 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-opacity"
+                >
+                  <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>مکمل PDF / کتابچہ ڈاؤنلوڈ</span>
+                </button>
+              )}
+
+              <a
+                href={getWhatsAppShareHref()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>واٹس ایپ پر شیئر</span>
+              </a>
+
+              <button
+                type="button"
+                onClick={() => void handleQuickShare()}
+                className="min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              >
+                <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>شیئر مینو</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleQuickCopyLink()}
+                className="min-h-[44px] px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+              >
+                {linkCopied ? (
+                  <>
+                    <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+                    <span>لنک کاپی ہو گیا</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>لنک کاپی کریں</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {shareNote && (
+              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                {shareNote}
+              </p>
+            )}
+
+            {isPrivatePreviewHost() && !getSavedPublicAppUrl() && (
+              <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
+                نوٹ: اگر آپ عارضی AI Studio پری ویو لنک پر ہیں تو دوسروں کو شیئر کرنے سے پہلے ایپ کو <strong>Publish</strong> کر کے پبلک لنک استعمال کریں تاکہ 403 ایرر نہ آئے اور براہِ راست ایپ کھلے۔
+              </p>
+            )}
+          </div>
+
+          {/* Direct Contact Card */}
+          <div className="lg:col-span-5 rounded-xl bg-slate-900 text-white p-4 sm:p-5 space-y-3 border border-amber-500/40">
+            <div className="space-y-1">
+              <p className="text-xs font-bold text-amber-400">{BRAND_CREDIT_LINE}</p>
+              <p className="text-sm font-extrabold text-white">
+                <span dir="ltr" className="inline-block font-mono-tech">{CONTACT_PHONE_DISPLAY}</span>
+              </p>
+              <p className="text-xs text-amber-200/95 font-medium">
+                {TEACHERS_GUIDANCE_NOTE}
+              </p>
+              <p className="text-xs text-slate-300">
+                {CUSTOMER_CONTACT_NOTE}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={CONTACT_TEL_HREF}
+                className="flex-1 min-w-[130px] min-h-[44px] px-3.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span dir="ltr" className="font-mono-tech">{CONTACT_PHONE_DISPLAY}</span>
+              </a>
+              <a
+                href={CONTACT_WHATSAPP_HREF}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 min-w-[130px] min-h-[44px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>واٹس ایپ چیٹ</span>
+              </a>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">

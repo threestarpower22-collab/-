@@ -1360,6 +1360,112 @@ export interface MechanicAtoZStep {
   diagramCaption: string;
 }
 
+export interface GroundingProtectionSpec {
+  id: string;
+  kw: number;
+  capacityLabel: string;
+  rodDepthFt: string;
+  rodDepthMinFt: number;
+  pitCount: string;
+  earthWireMm2: string;
+  earthWireAwg: string;
+  earthWireSwg: string;
+  lightningWireMm2: string;
+  lightningWireAwg: string;
+  maxResistanceOhms: number;
+  rodSpecUrdu: string;
+  pitBackfillUrdu: string;
+  noteUrdu: string;
+}
+
+export const GROUNDING_PROTECTION_SPECS: GroundingProtectionSpec[] = [
+  {
+    id: 'gnd-1kw',
+    kw: 1,
+    capacityLabel: '1kW',
+    rodDepthFt: '8 فٹ (Copper-Bonded)',
+    rodDepthMinFt: 8,
+    pitCount: '2 الگ ارتھ پِٹس (DC + AC)',
+    earthWireMm2: '6 mm² (Green/Yellow)',
+    earthWireAwg: '10 AWG',
+    earthWireSwg: '7/044 Cu',
+    lightningWireMm2: '10 mm²',
+    lightningWireAwg: '8 AWG',
+    maxResistanceOhms: 2.0,
+    rodSpecUrdu: '5/8 انچ (14–16mm) خالص کاپر بانڈڈ راڈ',
+    pitBackfillUrdu: 'بینٹونائٹ پاؤڈر + لکڑی کا کوئلہ + نمک + پانی کا پائپ',
+    noteUrdu: 'سنگل فیز انورٹر باڈی، پینل فریم اور AC/DC SPD کو 6mm² کاپر سے جوڑیں۔',
+  },
+  {
+    id: 'gnd-3kw',
+    kw: 3,
+    capacityLabel: '3kW',
+    rodDepthFt: '10 فٹ (Copper-Bonded)',
+    rodDepthMinFt: 10,
+    pitCount: '2 الگ ارتھ پِٹس (DC + AC)',
+    earthWireMm2: '6 mm² – 10 mm²',
+    earthWireAwg: '10 – 8 AWG',
+    earthWireSwg: '7/044 – 7/052 Cu',
+    lightningWireMm2: '16 mm²',
+    lightningWireAwg: '6 AWG',
+    maxResistanceOhms: 2.0,
+    rodSpecUrdu: '5/8 انچ (16mm) 10 فٹ کاپر راڈ + براس کلیمپ',
+    pitBackfillUrdu: 'کیمیائی ارتھ کمپاؤنڈ (25kg) یا کوئلہ/نمک تہہ در تہہ',
+    noteUrdu: 'DC اسٹرنگ SPD اور پینل ریلز کو الگ پِٹ اور انورٹر AC ارتھ کو دوسرے پِٹ سے جوڑیں۔',
+  },
+  {
+    id: 'gnd-5kw',
+    kw: 5,
+    capacityLabel: '5kW',
+    rodDepthFt: '10–12 فٹ (Solid/Bonded Cu)',
+    rodDepthMinFt: 10,
+    pitCount: '2–3 الگ ارتھ پِٹس (LA 15ft دور)',
+    earthWireMm2: '10 mm² (Pure Cu)',
+    earthWireAwg: '8 AWG',
+    earthWireSwg: '7/052 Cu',
+    lightningWireMm2: '16 mm² – 25 mm²',
+    lightningWireAwg: '6 – 4 AWG',
+    maxResistanceOhms: 2.0,
+    rodSpecUrdu: '16mm × 10–12 فٹ کاپر راڈ یا 1×1 فٹ کاپر پلیٹ',
+    pitBackfillUrdu: '2× 25kg کیمیکل ارتھ بیگز + معائنہ چیمبر',
+    noteUrdu: '5kW ہائبرڈ انورٹر اور 500V DC SPD کے لیے N-E وولٹیج 2V AC سے کم رکھنا لازمی ہے۔',
+  },
+  {
+    id: 'gnd-10kw',
+    kw: 10,
+    capacityLabel: '10kW',
+    rodDepthFt: '12–15 فٹ (Dual / Chemical Bore)',
+    rodDepthMinFt: 12,
+    pitCount: '3 الگ ارتھ پِٹس (DC + AC + LA)',
+    earthWireMm2: '16 mm² (Pure Cu)',
+    earthWireAwg: '6 AWG',
+    earthWireSwg: '19/044 Cu (یا 7/064 Cu)',
+    lightningWireMm2: '25 mm² – 35 mm²',
+    lightningWireAwg: '4 – 2 AWG',
+    maxResistanceOhms: 1.5,
+    rodSpecUrdu: '17.2mm × 12–15 فٹ کاپر راڈ + ہائی کنڈکٹیو کاپر پٹی',
+    pitBackfillUrdu: 'ڈیپ بور کیمیکل ارتھنگ (بینٹونائٹ + گریفائٹ کمپاؤنڈ)',
+    noteUrdu: '3-Phase 1000V سسٹم میں لائٹننگ اریسٹر (LA) پِٹ کو انورٹر ارتھ سے 15 فٹ دور رکھیں۔',
+  },
+  {
+    id: 'gnd-20kw',
+    kw: 20,
+    capacityLabel: '20kW',
+    rodDepthFt: '15–20 فٹ (Deep Bore Grid)',
+    rodDepthMinFt: 15,
+    pitCount: '3–4 الگ ارتھ پِٹس (Interlinked Mesh)',
+    earthWireMm2: '25 mm² (Pure Cu)',
+    earthWireAwg: '4 AWG',
+    earthWireSwg: '19/052 Cu',
+    lightningWireMm2: '35 mm² – 50 mm²',
+    lightningWireAwg: '2 – 1/0 AWG',
+    maxResistanceOhms: 1.0,
+    rodSpecUrdu: '20mm کاپر راڈ / کاپر پلیٹ 2×2 فٹ + کاپر بس بار (5×25mm)',
+    pitBackfillUrdu: 'ڈیپ بور (20ft) + کثیر کیمیکل ارتھ بیگز + ٹیسٹنگ بس بار',
+    noteUrdu: 'کمرشل 20kW سسٹم کے لیے ارتھ مزاحمت ≤ 1.0Ω لازمی ہے؛ لائٹننگ ڈاؤن کنڈکٹر سیدھا نیچے لے جائیں۔',
+  },
+];
+
 export const MECHANIC_TOOLKIT: MechanicToolItem[] = [
   { id: 'tool-clamp', nameUrdu: 'DC/AC ڈیجیٹل کلیمپ میٹر اور ملٹی میٹر', spec: '1000V DC True-RMS' },
   { id: 'tool-mc4', nameUrdu: 'اصل MC4 کریمپنگ پلائر اور اوپنر اسپینر', spec: '2.5 / 4 / 6mm² Die' },
@@ -2861,6 +2967,52 @@ export function buildSearchIndex(): SearchableItem[] {
       });
     }
   }
+
+  for (const gnd of GROUNDING_PROTECTION_SPECS) {
+    items.push({
+      id: gnd.id,
+      section: 'existing-wiring',
+      sectionLabelUrdu: 'ارتھنگ اور لائٹننگ پروٹیکشن',
+      title: `${gnd.capacityLabel} سولر ارتھنگ و لائٹننگ تحفظ (${gnd.earthWireMm2} / ${gnd.earthWireAwg})`,
+      snippet: `راڈ گہرائی: ${gnd.rodDepthFt} · مزاحمت ≤ ${gnd.maxResistanceOhms}Ω`,
+      keywords: `${gnd.capacityLabel} grounding lightning earthing pit rod awg mm2 swg ${gnd.earthWireMm2} ${gnd.earthWireAwg} ${gnd.earthWireSwg} ${gnd.lightningWireMm2} ارتھنگ لائٹننگ`,
+    });
+  }
+
+  items.push(
+    {
+      id: 'sub-panel-expansion',
+      section: 'existing-wiring',
+      sectionLabelUrdu: 'سب پینل DB باکس گائیڈ',
+      title: 'Sub-Panel Expansion Guide — اضافی ذیلی DB باکس، N2 اور PE بس بار',
+      snippet: 'مین انورٹر DB سے اضافی سب پینل کے لیے فیڈر بریکر، 30mA RCCB، الگ بیک اپ نیوٹرل (N2) اور ارتھ (PE) کا خاکہ',
+      keywords: 'sub-panel auxiliary DB box neutral N2 earth busbar PE RCCB فیڈر سب پینل',
+    },
+    {
+      id: 'system-grounding-audit',
+      section: 'existing-wiring',
+      sectionLabelUrdu: 'سسٹم ارتھنگ آڈٹ (Ohms)',
+      title: 'System Grounding Audit — ارتھ مزاحمت (Ohms) Pass / Action Required جانچ',
+      snippet: '1kW تا 20kW کے مطابق ماپی گئی اوہمز ریڈنگ کی خودکار حفاظتی تصدیق',
+      keywords: 'grounding audit ohms resistance pass action required ارتھ مزاحمت ٹیسٹ',
+    },
+    {
+      id: 'phase-identification-guide',
+      section: 'existing-wiring',
+      sectionLabelUrdu: 'تھری فیز ملٹی میٹر شناخت',
+      title: 'Phase Identification Guide — ملٹی میٹر سے L1, L2, L3 فیزز کی شناخت',
+      snippet: '600V AC ملٹی میٹر سے 230V/400V/0V ٹیسٹ کے ذریعے 3-Phase DB لوڈ بیلنس کرنا',
+      keywords: 'phase identification multimeter three phase L1 L2 L3 400V 230V balanced load ملٹی میٹر فیز',
+    },
+    {
+      id: 'mechanic-grounding-protection',
+      section: 'mechanic-atoz',
+      sectionLabelUrdu: 'مکینک ارتھنگ و لائٹننگ گائیڈ',
+      title: 'Grounding & Lightning Protection — مکینک پِٹ اور راڈ وائر گیج چارٹ (1kW–20kW)',
+      snippet: 'ارتھ پِٹ اور لائٹننگ اریسٹر راڈ کے لیے کاپر کیبل گیج (mm² / AWG / SWG)',
+      keywords: 'mechanic grounding lightning pit wire gauge 1kw 20kw مکینک ارتھنگ پٹ',
+    }
+  );
 
   return items;
 }

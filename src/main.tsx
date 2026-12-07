@@ -1,6 +1,5 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 
@@ -43,14 +42,20 @@ if (import.meta.env.DEV || isEmbeddedIframe) {
   }
 } else if (import.meta.env.PROD) {
   try {
-    registerSW({
-      immediate: true,
-      onRegisterError() {
-        // Never block app rendering if SW registration fails
-      },
-    });
+    const canRegisterSw =
+      'serviceWorker' in navigator &&
+      (window.location.protocol === 'https:' ||
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1');
+    if (canRegisterSw) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
+          // Never block app rendering if SW registration fails
+        });
+      });
+    }
   } catch {
-    // Ignore unsupported SW environment
+    // Ignore unsupported SW environment (e.g., APK WebView)
   }
 }
 
